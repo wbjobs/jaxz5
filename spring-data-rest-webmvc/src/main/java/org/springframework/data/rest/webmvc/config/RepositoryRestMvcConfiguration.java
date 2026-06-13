@@ -87,6 +87,7 @@ import org.springframework.data.rest.webmvc.RestMediaTypes;
 import org.springframework.data.rest.webmvc.alps.AlpsJacksonJsonHttpMessageConverter;
 import org.springframework.data.rest.webmvc.alps.RootResourceInformationToAlpsDescriptorConverter;
 import org.springframework.data.rest.webmvc.convert.UriListHttpMessageConverter;
+import org.springframework.data.rest.webmvc.siren.SirenHttpMessageConverter;
 import org.springframework.data.rest.webmvc.json.*;
 import org.springframework.data.rest.webmvc.json.PersistentEntityJacksonModule.LookupObjectSerializer;
 import org.springframework.data.rest.webmvc.json.PersistentEntityToJsonSchemaConverter.ValueTypeSchemaPropertyCustomizerFactory;
@@ -603,6 +604,17 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 		return new HalFormsHttpMessageConverter(applicationContext, builder.build());
 	}
 
+	/**
+	 * {@link HttpMessageConverter} to support rendering Siren ({@code application/vnd.siren+json}).
+	 *
+	 * @return
+	 * @since 5.2
+	 */
+	@Bean
+	SirenHttpMessageConverter sirenHttpMessageConverter(PersistentEntities persistentEntities) {
+		return new SirenHttpMessageConverter(persistentEntities);
+	}
+
 	public JsonMapper halObjectMapper(LinkCollector linkCollector) {
 
 		LinkRelationProvider defaultedRelProvider = this.relProvider.getIfUnique(EvoInflectorLinkRelationProvider::new);
@@ -639,7 +651,8 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 	public RequestMappingHandlerAdapter repositoryExporterHandlerAdapter(
 			@Qualifier("mvcValidator") ObjectProvider<Validator> validator,
 			@Qualifier("defaultMessageConverters") List<HttpMessageConverter<?>> defaultMessageConverters,
-			AlpsJacksonJsonHttpMessageConverter alpsJsonHttpMessageConverter, SelfLinkProvider selfLinkProvider,
+			AlpsJacksonJsonHttpMessageConverter alpsJsonHttpMessageConverter,
+			SirenHttpMessageConverter sirenHttpMessageConverter, SelfLinkProvider selfLinkProvider,
 			PersistentEntityResourceHandlerMethodArgumentResolver persistentEntityArgumentResolver,
 			PersistentEntityResourceAssemblerArgumentResolver persistentEntityResourceAssemblerArgumentResolver,
 			RootResourceInformationHandlerMethodArgumentResolver repoRequestArgumentResolver,
@@ -658,6 +671,7 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 
 		List<ResponseBodyAdvice<?>> advices = new ArrayList<>();
 		advices.add(new HalFormsAdaptingResponseBodyAdvice<>());
+		advices.add(sirenHttpMessageConverter);
 
 		if (repositoryRestConfiguration.getMetadataConfiguration().alpsEnabled()) {
 			advices.addAll(Arrays.asList(alpsJsonHttpMessageConverter));
@@ -789,6 +803,7 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 			@Qualifier("jacksonHttpMessageConverter") TypeConstrainedJacksonJsonHttpMessageConverter jacksonHttpMessageConverter,
 			@Qualifier("halJacksonHttpMessageConverter") TypeConstrainedJacksonJsonHttpMessageConverter halJacksonHttpMessageConverter,
 			@Qualifier("halFormsJacksonHttpMessageConverter") TypeConstrainedJacksonJsonHttpMessageConverter halFormsJacksonHttpMessageConverter,
+			SirenHttpMessageConverter sirenHttpMessageConverter,
 			AlpsJacksonJsonHttpMessageConverter alpsJsonHttpMessageConverter,
 			UriListHttpMessageConverter uriListHttpMessageConverter,
 			RepositoryRestConfiguration repositoryRestConfiguration) {
@@ -809,6 +824,7 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 		}
 
 		messageConverters.add(halFormsJacksonHttpMessageConverter);
+		messageConverters.add(sirenHttpMessageConverter);
 		messageConverters.add(fallbackJsonConverter.get());
 		messageConverters.add(uriListHttpMessageConverter);
 
@@ -919,10 +935,11 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 	RepresentationModelAssemblersArgumentResolver representationModelAssemblersArgumentResolver(
 			PagedResourcesAssembler<Object> pagedResourcesAssembler,
 			SlicedResourcesAssembler<Object> slicedResourcesAssembler,
-			PersistentEntityResourceAssemblerArgumentResolver delegate) {
+			PersistentEntityResourceAssemblerArgumentResolver delegate,
+			SirenHttpMessageConverter sirenHttpMessageConverter) {
 
 		return new RepresentationModelAssemblersArgumentResolver(pagedResourcesAssembler, slicedResourcesAssembler,
-				delegate);
+				delegate, sirenHttpMessageConverter);
 	}
 
 	@Bean

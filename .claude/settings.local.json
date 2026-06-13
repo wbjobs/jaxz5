@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch(domain:github.com)",
+      "Read(//c/Users/61910/.claude/plans/**)",
+      "Bash(mkdir -p \"C:\\\\Users\\\\61910\\\\.claude\\\\plans\")",
+      "Bash(cd:*)",
+      "Bash(mvn compile:*)",
+      "Bash(java -version)",
+      "Bash(mvn --version)",
+      "Bash(where java:*)",
+      "Bash(dir /b \"C:\\\\Program Files\\\\Java\")",
+      "Bash(dir /b \"C:\\\\Program Files\\\\Eclipse Adoptium\")",
+      "Bash(dir /b \"%USERPROFILE%\\\\.jdks\")",
+      "Read(//c/Program Files/**)",
+      "Read(//c/Users/61910/**)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz5-6/qwen-bench-jaxz5-6-qwen-20260613-180506/**)",
+      "Bash(echo \"JAVA_HOME=$JAVA_HOME\")",
+      "Bash(ls \"E:\\\\claudeCoding\\\\my-worktrees\\\\jaxz5-6\\\\qwen-bench-jaxz5-6-qwen-20260613-180506/mvnw\"*)"
+    ]
+  }
+}

@@ -19,6 +19,7 @@ import org.jspecify.annotations.Nullable;
 
 import org.springframework.core.MethodParameter;
 import org.springframework.data.rest.webmvc.RepresentationModelAssemblers;
+import org.springframework.data.rest.webmvc.siren.SirenHttpMessageConverter;
 import org.springframework.data.web.PagedResourcesAssembler;
 import org.springframework.data.web.SlicedResourcesAssembler;
 import org.springframework.util.Assert;
@@ -39,6 +40,7 @@ public class RepresentationModelAssemblersArgumentResolver implements HandlerMet
 	private final PagedResourcesAssembler<Object> pagedResourcesAssembler;
 	private final SlicedResourcesAssembler<Object> slicedResourcesAssembler;
 	private final PersistentEntityResourceAssemblerArgumentResolver delegate;
+	private final @Nullable SirenHttpMessageConverter sirenConverter;
 
 	/**
 	 * Creates a new {@link RepresentationModelAssemblersArgumentResolver} for the given
@@ -53,6 +55,25 @@ public class RepresentationModelAssemblersArgumentResolver implements HandlerMet
 			SlicedResourcesAssembler<Object> slicedResourcesAssembler,
 			PersistentEntityResourceAssemblerArgumentResolver delegate) {
 
+		this(pagedResourcesAssembler, slicedResourcesAssembler, delegate, null);
+	}
+
+	/**
+	 * Creates a new {@link RepresentationModelAssemblersArgumentResolver} for the given
+	 * {@link PagedResourcesAssembler}, {@link SlicedResourcesAssembler},
+	 * {@link PersistentEntityResourceAssemblerArgumentResolver}, and optional
+	 * {@link SirenHttpMessageConverter}.
+	 *
+	 * @param pagedResourcesAssembler must not be {@literal null}.
+	 * @param slicedResourcesAssembler must not be {@literal null}.
+	 * @param delegate must not be {@literal null}.
+	 * @param sirenConverter can be {@literal null}.
+	 */
+	RepresentationModelAssemblersArgumentResolver(PagedResourcesAssembler<Object> pagedResourcesAssembler,
+			SlicedResourcesAssembler<Object> slicedResourcesAssembler,
+			PersistentEntityResourceAssemblerArgumentResolver delegate,
+			@Nullable SirenHttpMessageConverter sirenConverter) {
+
 		Assert.notNull(pagedResourcesAssembler, "PagedResourcesAssembler must not be null!");
 		Assert.notNull(slicedResourcesAssembler, "SlicedResourcesAssembler must not be null!");
 		Assert.notNull(delegate, "PersistentEntityResourceAssemblerArgumentResolver must not be null");
@@ -60,6 +81,7 @@ public class RepresentationModelAssemblersArgumentResolver implements HandlerMet
 		this.pagedResourcesAssembler = pagedResourcesAssembler;
 		this.slicedResourcesAssembler = slicedResourcesAssembler;
 		this.delegate = delegate;
+		this.sirenConverter = sirenConverter;
 	}
 
 	@Override
@@ -75,6 +97,6 @@ public class RepresentationModelAssemblersArgumentResolver implements HandlerMet
 				binderFactory);
 
 		return new RepresentationModelAssemblers(pagedResourcesAssembler, slicedResourcesAssembler,
-				persistentEntityResourceAssembler);
+				persistentEntityResourceAssembler, sirenConverter);
 	}
 }

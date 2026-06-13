@@ -21,10 +21,13 @@ import org.jspecify.annotations.Nullable;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.rest.webmvc.siren.SirenHttpMessageConverter;
+import org.springframework.data.rest.webmvc.siren.SirenModel;
 import org.springframework.data.web.PagedResourcesAssembler;
 import org.springframework.data.web.SlicedResourcesAssembler;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.Link;
+import org.springframework.hateoas.RepresentationModel;
 import org.springframework.hateoas.server.core.EmbeddedWrappers;
 import org.springframework.util.Assert;
 
@@ -43,6 +46,7 @@ public class RepresentationModelAssemblers {
 	private final PagedResourcesAssembler<Object> pagedResourcesAssembler;
 	private final SlicedResourcesAssembler<Object> slicedResourcesAssembler;
 	private final PersistentEntityResourceAssembler persistentEntityResourceAssembler;
+	private final @Nullable SirenHttpMessageConverter sirenConverter;
 
 	/**
 	 * Creates a new {@link RepresentationModelAssemblers} from the given {@link PagedResourcesAssembler},
@@ -56,6 +60,24 @@ public class RepresentationModelAssemblers {
 			SlicedResourcesAssembler<Object> slicedResourcesAssembler,
 			PersistentEntityResourceAssembler persistentEntityResourceAssembler) {
 
+		this(pagedResourcesAssembler, slicedResourcesAssembler, persistentEntityResourceAssembler, null);
+	}
+
+	/**
+	 * Creates a new {@link RepresentationModelAssemblers} from the given {@link PagedResourcesAssembler},
+	 * {@link SlicedResourcesAssembler}, {@link PersistentEntityResourceAssembler} and optional
+	 * {@link SirenHttpMessageConverter}.
+	 *
+	 * @param pagedResourcesAssembler must not be {@literal null}.
+	 * @param slicedResourcesAssembler must not be {@literal null}.
+	 * @param persistentEntityResourceAssembler must not be {@literal null}.
+	 * @param sirenConverter can be {@literal null}.
+	 */
+	public RepresentationModelAssemblers(PagedResourcesAssembler<Object> pagedResourcesAssembler,
+			SlicedResourcesAssembler<Object> slicedResourcesAssembler,
+			PersistentEntityResourceAssembler persistentEntityResourceAssembler,
+			@Nullable SirenHttpMessageConverter sirenConverter) {
+
 		Assert.notNull(pagedResourcesAssembler, "PagedResourcesAssembler must not be null");
 		Assert.notNull(slicedResourcesAssembler, "SlicedResourcesAssembler must not be null");
 		Assert.notNull(persistentEntityResourceAssembler, "PersistentEntityResourceAssembler must not be null");
@@ -63,6 +85,7 @@ public class RepresentationModelAssemblers {
 		this.pagedResourcesAssembler = pagedResourcesAssembler;
 		this.slicedResourcesAssembler = slicedResourcesAssembler;
 		this.persistentEntityResourceAssembler = persistentEntityResourceAssembler;
+		this.sirenConverter = sirenConverter;
 	}
 
 	/**
@@ -115,6 +138,49 @@ public class RepresentationModelAssemblers {
 	 */
 	Link getExpandedSelfLink(Object instance) {
 		return persistentEntityResourceAssembler.getExpandedSelfLink(instance);
+	}
+
+	/**
+	 * Converts the given entity instance to a Siren representation. Requires the
+	 * {@link SirenHttpMessageConverter} to be available.
+	 *
+	 * @param instance must not be {@literal null}.
+	 * @return the Siren model representation.
+	 * @throws IllegalStateException if no Siren converter is configured.
+	 */
+	public SirenModel toSirenModel(Object instance) {
+		return sirenConverter().convertToSirenModel(toFullResource(instance));
+	}
+
+	/**
+	 * Converts the given source iterable to a Siren collection representation. Requires the
+	 * {@link SirenHttpMessageConverter} to be available.
+	 *
+	 * @param source must not be {@literal null}.
+	 * @param domainType must not be {@literal null}.
+	 * @return the Siren collection representation.
+	 * @throws IllegalStateException if no Siren converter is configured.
+	 */
+	public SirenModel toSirenCollectionModel(Iterable<?> source, Class<?> domainType) {
+		return sirenConverter().convertToSirenModel(toCollectionModel(source, domainType));
+	}
+
+	/**
+	 * Returns whether a Siren converter is available for format conversion.
+	 *
+	 * @return {@literal true} if Siren conversion is supported.
+	 */
+	public boolean supportsSiren() {
+		return sirenConverter != null;
+	}
+
+	private SirenHttpMessageConverter sirenConverter() {
+
+		if (sirenConverter == null) {
+			throw new IllegalStateException("SirenHttpMessageConverter is not available");
+		}
+
+		return sirenConverter;
 	}
 
 	private CollectionModel<?> entitiesToResources(Page<Object> page, Class<?> domainType) {

@@ -41,4 +41,7 @@ public class RestMediaTypes {
 
 	public static final String TEXT_URI_LIST_VALUE = "text/uri-list";
 	public static final MediaType TEXT_URI_LIST = MediaType.valueOf(TEXT_URI_LIST_VALUE);
+
+	public static final String SIREN_JSON_VALUE = "application/vnd.siren+json";
+	public static final MediaType SIREN_JSON = MediaType.valueOf(SIREN_JSON_VALUE);
 }
