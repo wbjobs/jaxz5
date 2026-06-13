@@ -184,6 +184,15 @@ class RepositoryRestMvConfigurationIntegrationTests {
 		assertThat(converters.get(1).getSupportedMediaTypes()).contains(MediaTypes.HAL_JSON);
 	}
 
+	@Test // Siren
+	void registersSirenHttpMessageConverter() {
+
+		CollectingComponent component = context.getBean(CollectingComponent.class);
+		List<HttpMessageConverter<?>> converters = component.converters;
+
+		assertThat(converters).anyMatch(it -> it.getSupportedMediaTypes().contains(RestMediaTypes.SIREN_JSON));
+	}
+
 	@Test // DATAREST-431, DATACMNS-626
 	void hasConvertersForPointAndDistance() {
 

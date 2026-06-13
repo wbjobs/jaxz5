@@ -87,6 +87,7 @@ import org.springframework.data.rest.webmvc.RestMediaTypes;
 import org.springframework.data.rest.webmvc.alps.AlpsJacksonJsonHttpMessageConverter;
 import org.springframework.data.rest.webmvc.alps.RootResourceInformationToAlpsDescriptorConverter;
 import org.springframework.data.rest.webmvc.convert.UriListHttpMessageConverter;
+import org.springframework.data.rest.webmvc.json.SirenJacksonModule;
 import org.springframework.data.rest.webmvc.json.*;
 import org.springframework.data.rest.webmvc.json.PersistentEntityJacksonModule.LookupObjectSerializer;
 import org.springframework.data.rest.webmvc.json.PersistentEntityToJsonSchemaConverter.ValueTypeSchemaPropertyCustomizerFactory;
@@ -619,6 +620,42 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 				.build();
 	}
 
+	//
+	// Siren setup
+	//
+
+	/**
+	 * The {@link JsonMapper} used to render {@code application/vnd.siren+json} responses. Reuses the Spring Data REST
+	 * {@code persistentEntityJackson3Module} to normalize {@link PersistentEntityResource}s and adds a
+	 * {@link SirenJacksonModule} to emit the Siren structure.
+	 *
+	 * @param linkCollector must not be {@literal null}.
+	 * @return
+	 * @since 5.2
+	 */
+	public JsonMapper sirenObjectMapper(LinkCollector linkCollector) {
+
+		LinkRelationProvider defaultedRelProvider = this.relProvider.getIfUnique(EvoInflectorLinkRelationProvider::new);
+
+		return basicObjectMapperBuilder()
+				.addModule(persistentEntityJackson3Module(linkCollector))
+				.addModule(new SirenJacksonModule(linkCollector, defaultedRelProvider))
+				.build();
+	}
+
+	/**
+	 * The {@link HttpMessageConverter} used to render Siren ({@code application/vnd.siren+json}) responses.
+	 *
+	 * @param linkCollector must not be {@literal null}.
+	 * @return
+	 * @since 5.2
+	 */
+	@Bean
+	public TypeConstrainedJacksonJsonHttpMessageConverter sirenJacksonHttpMessageConverter(LinkCollector linkCollector) {
+		return new ResourceSupportHttpMessageConverter(List.of(RestMediaTypes.SIREN_JSON), sirenObjectMapper(linkCollector),
+				Ordered.LOWEST_PRECEDENCE - 5);
+	}
+
 	/**
 	 * The {@link HttpMessageConverter} used to create {@literal text/uri-list} responses.
 	 *
@@ -789,6 +826,7 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 			@Qualifier("jacksonHttpMessageConverter") TypeConstrainedJacksonJsonHttpMessageConverter jacksonHttpMessageConverter,
 			@Qualifier("halJacksonHttpMessageConverter") TypeConstrainedJacksonJsonHttpMessageConverter halJacksonHttpMessageConverter,
 			@Qualifier("halFormsJacksonHttpMessageConverter") TypeConstrainedJacksonJsonHttpMessageConverter halFormsJacksonHttpMessageConverter,
+			@Qualifier("sirenJacksonHttpMessageConverter") TypeConstrainedJacksonJsonHttpMessageConverter sirenJacksonHttpMessageConverter,
 			AlpsJacksonJsonHttpMessageConverter alpsJsonHttpMessageConverter,
 			UriListHttpMessageConverter uriListHttpMessageConverter,
 			RepositoryRestConfiguration repositoryRestConfiguration) {
@@ -809,6 +847,7 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 		}
 
 		messageConverters.add(halFormsJacksonHttpMessageConverter);
+		messageConverters.add(sirenJacksonHttpMessageConverter);
 		messageConverters.add(fallbackJsonConverter.get());
 		messageConverters.add(uriListHttpMessageConverter);
 

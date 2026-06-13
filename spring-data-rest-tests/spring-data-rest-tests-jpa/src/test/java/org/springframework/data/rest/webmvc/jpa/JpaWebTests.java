@@ -43,6 +43,7 @@ import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.data.rest.core.mapping.ResourceMappings;
 import org.springframework.data.rest.tests.CommonWebTests;
 import org.springframework.data.rest.webmvc.RepositoryLinksResource;
+import org.springframework.data.rest.webmvc.RestMediaTypes;
 import org.springframework.data.rest.webmvc.jpa.JpaRepositoryConfig.BooksHtmlController;
 import org.springframework.data.rest.webmvc.jpa.JpaRepositoryConfig.OrdersJsonController;
 import org.springframework.hateoas.IanaLinkRelations;
@@ -744,6 +745,43 @@ public class JpaWebTests extends CommonWebTests {
 	void answersToHalFormsRequests() throws Exception {
 
 		assertThat(mvc.perform(get("/").accept(MediaTypes.HAL_FORMS_JSON))).hasStatusOk();
+	}
+
+	@Test // Siren
+	void rendersSingleResourceAsSiren() throws Exception {
+
+		Link peopleLink = client.discoverUnique(LinkRelation.of("people"));
+
+		String collection = client.request(peopleLink).getContentAsString();
+		String itemHref = JsonPath.read(collection, "$._embedded.people[0]._links.self.href");
+
+		String content = client.request(Link.of(itemHref), RestMediaTypes.SIREN_JSON).getContentAsString();
+
+		assertThat(JsonPath.<JSONArray> read(content, "$.class")).isNotEmpty();
+		assertThat(JsonPath.<Map<String, Object>> read(content, "$.properties")).isNotEmpty();
+		assertThat(JsonPath.<JSONArray> read(content, "$.links")).isNotEmpty();
+		assertThat(JsonPath.<JSONArray> read(content, "$.links[?(@.rel=='self')].href")).hasSize(1);
+	}
+
+	@Test // Siren
+	void rendersCollectionAsSiren() throws Exception {
+
+		Link peopleLink = client.discoverUnique(LinkRelation.of("people"));
+
+		String content = client.request(peopleLink, RestMediaTypes.SIREN_JSON).getContentAsString();
+
+		assertThat(JsonPath.<JSONArray> read(content, "$.class")).isNotEmpty();
+		assertThat(JsonPath.<JSONArray> read(content, "$.entities")).isNotEmpty();
+		assertThat(JsonPath.<JSONArray> read(content, "$.entities[0].rel")).isNotEmpty();
+		assertThat(JsonPath.<Map<String, Object>> read(content, "$.entities[0].properties")).isNotEmpty();
+	}
+
+	@Test // Siren
+	void rendersAffordancesAsSirenActions() throws Exception {
+
+		String content = client.request(Link.of("/"), RestMediaTypes.SIREN_JSON).getContentAsString();
+
+		assertThat(JsonPath.<JSONArray> read(content, "$.actions[?(@.method=='DELETE')]")).isNotEmpty();
 	}
 
 	@Test // #2212

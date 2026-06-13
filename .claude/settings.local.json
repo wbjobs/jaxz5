@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./mvnw -q -pl spring-data-rest-webmvc -am -DskipTests compile)",
+      "Read(//d/developSoftWare/Java/**)",
+      "Read(//c/Program Files/**)",
+      "Read(//c/Program Files/Microsoft/**)",
+      "Bash(where java:*)",
+      "Read(//d/developSoftWare/**)",
+      "Bash('D:/developSoftWare/IntelliJ IDEA 2023.2.4/jbr/bin/java.exe' -version)",
+      "Read(//c/Users/61910/**)",
+      "Read(//c/Users/61910/.gradle/**)",
+      "Bash(ls:*)",
+      "Bash(\"D:/developSoftWare/apache-maven-3.6.3/bin/mvn\" -version)",
+      "Bash(find C:/Users/61910/.m2/wrapper/dists -name mvn -path *bin*)",
+      "Bash(REPO=C:/Users/61910/.m2/repository)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz5-6/opus-bench-jaxz5-6-opus-20260613-180506/$REPO/org/springframework/**)",
+      "Bash(curl -sS -m 15 -o /dev/null -w \"HTTP %{http_code} in %{time_total}s\\\\n\" https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.6/apache-maven-3.9.6-bin.zip.sha512)",
+      "Bash(curl -sS -m 15 -o /dev/null -w \"HTTP %{http_code} in %{time_total}s\\\\n\" https://repo.spring.io/snapshot/)",
+      "WebFetch(domain:raw.githubusercontent.com)"
+    ]
+  }
+}
