@@ -35,6 +35,7 @@ public class MetadataConfiguration {
 	private final Map<Class<?>, Pattern> patterns = new HashMap<>();
 	private boolean omitUnresolvableDescriptionKeys = true;
 	private boolean alpsEnabled = true;
+	private boolean openApiEnabled = true;
 
 	/**
 	 * Configures whether to omit documentation attributes for unresolvable resource bundle keys. Defaults to
@@ -73,6 +74,24 @@ public class MetadataConfiguration {
 	 */
 	public boolean alpsEnabled() {
 		return alpsEnabled;
+	}
+
+	/**
+	 * Configures whether to expose the OpenAPI resources.
+	 *
+	 * @param enableOpenApi whether to expose OpenAPI resources.
+	 */
+	public void setOpenApiEnabled(boolean enableOpenApi) {
+		this.openApiEnabled = enableOpenApi;
+	}
+
+	/**
+	 * Returns whether the OpenAPI resources are exposed.
+	 *
+	 * @return the openApiEnabled
+	 */
+	public boolean openApiEnabled() {
+		return openApiEnabled;
 	}
 
 	public void registerJsonSchemaFormat(JsonSchemaFormat format, Class<?>... types) {

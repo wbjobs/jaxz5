@@ -86,6 +86,8 @@ import org.springframework.data.rest.webmvc.RepositoryRestHandlerMapping;
 import org.springframework.data.rest.webmvc.RestMediaTypes;
 import org.springframework.data.rest.webmvc.alps.AlpsJacksonJsonHttpMessageConverter;
 import org.springframework.data.rest.webmvc.alps.RootResourceInformationToAlpsDescriptorConverter;
+import org.springframework.data.rest.webmvc.openapi.OpenApiJacksonHttpMessageConverter;
+import org.springframework.data.rest.webmvc.openapi.PersistentEntityToOpenApiConverter;
 import org.springframework.data.rest.webmvc.convert.UriListHttpMessageConverter;
 import org.springframework.data.rest.webmvc.json.*;
 import org.springframework.data.rest.webmvc.json.PersistentEntityJacksonModule.LookupObjectSerializer;
@@ -790,6 +792,7 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 			@Qualifier("halJacksonHttpMessageConverter") TypeConstrainedJacksonJsonHttpMessageConverter halJacksonHttpMessageConverter,
 			@Qualifier("halFormsJacksonHttpMessageConverter") TypeConstrainedJacksonJsonHttpMessageConverter halFormsJacksonHttpMessageConverter,
 			AlpsJacksonJsonHttpMessageConverter alpsJsonHttpMessageConverter,
+			OpenApiJacksonHttpMessageConverter openApiJsonHttpMessageConverter,
 			UriListHttpMessageConverter uriListHttpMessageConverter,
 			RepositoryRestConfiguration repositoryRestConfiguration) {
 
@@ -797,6 +800,10 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 
 		if (repositoryRestConfiguration.getMetadataConfiguration().alpsEnabled()) {
 			messageConverters.add(alpsJsonHttpMessageConverter);
+		}
+
+		if (repositoryRestConfiguration.getMetadataConfiguration().openApiEnabled()) {
+			messageConverters.add(openApiJsonHttpMessageConverter);
 		}
 
 		if (List.of(MediaTypes.HAL_JSON, MediaTypes.VND_HAL_JSON)
@@ -821,6 +828,11 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 	public AlpsJacksonJsonHttpMessageConverter alpsJsonHttpMessageConverter(
 			RootResourceInformationToAlpsDescriptorConverter alpsConverter) {
 		return new AlpsJacksonJsonHttpMessageConverter(alpsConverter);
+	}
+
+	@Bean
+	public OpenApiJacksonHttpMessageConverter openApiJsonHttpMessageConverter() {
+		return new OpenApiJacksonHttpMessageConverter();
 	}
 
 	@Bean
@@ -999,6 +1011,19 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 			Associations associationLinks, RepositoryRestConfiguration repositoryRestConfiguration) {
 
 		return new RootResourceInformationToAlpsDescriptorConverter(associationLinks, repositories, persistentEntities,
+				entityLinks, resolver.getObject(), repositoryRestConfiguration, objectMapper(), enumTranslator);
+	}
+
+	//
+	// OpenAPI support
+	//
+
+	@Bean
+	public PersistentEntityToOpenApiConverter openApiConverter(Repositories repositories,
+			PersistentEntities persistentEntities, RepositoryEntityLinks entityLinks, EnumTranslator enumTranslator,
+			Associations associationLinks, RepositoryRestConfiguration repositoryRestConfiguration) {
+
+		return new PersistentEntityToOpenApiConverter(associationLinks, repositories, persistentEntities,
 				entityLinks, resolver.getObject(), repositoryRestConfiguration, objectMapper(), enumTranslator);
 	}
 
