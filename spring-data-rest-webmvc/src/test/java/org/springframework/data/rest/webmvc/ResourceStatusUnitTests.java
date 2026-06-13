@@ -20,6 +20,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.util.Date;
+import java.util.List;
 import java.util.function.Supplier;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -30,9 +31,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.data.annotation.Version;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.keyvalue.core.mapping.KeyValuePersistentEntity;
 import org.springframework.data.keyvalue.core.mapping.context.KeyValueMappingContext;
 import org.springframework.data.rest.webmvc.ResourceStatus.StatusAndHeaders;
+import org.springframework.data.rest.webmvc.support.DefaultedPageable;
+import org.springframework.data.rest.webmvc.support.ETag;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 
@@ -97,6 +101,34 @@ class ResourceStatusUnitTests {
 		assertThatIllegalArgumentException() //
 				.isThrownBy(() -> assertModified(status.getStatusAndHeaders(new HttpHeaders(), new Date(), entity)))
 				.withMessageContaining(entity.getType().getName());
+	}
+
+	@Test // collection conditional requests
+	void returnsModifiedForCollectionIfNoHeadersGiven() {
+
+		List<Sample> collection = List.of(new Sample(0));
+		DefaultedPageable pageable = new DefaultedPageable(Pageable.unpaged(), false);
+
+		doReturn(ETag.from("1").addTo(new HttpHeaders())).when(preparer).prepareHeaders(eq(entity),
+				any(Iterable.class), any(DefaultedPageable.class));
+		doReturn(false).when(preparer).isCollectionStillValid(any(Iterable.class), any(HttpHeaders.class));
+
+		assertModified(status.getStatusAndHeaders(new HttpHeaders(), collection, entity, pageable));
+	}
+
+	@Test // collection conditional requests
+	void returnsNotModifiedForCollectionWithRequestedETag() {
+
+		List<Sample> collection = List.of(new Sample(0));
+		DefaultedPageable pageable = new DefaultedPageable(Pageable.unpaged(), false);
+
+		HttpHeaders requestHeaders = new HttpHeaders();
+		requestHeaders.setIfNoneMatch("\"1\"");
+
+		doReturn(ETag.from("1").addTo(new HttpHeaders())).when(preparer).prepareHeaders(eq(entity),
+				any(Iterable.class), any(DefaultedPageable.class));
+
+		assertNotModified(status.getStatusAndHeaders(requestHeaders, collection, entity, pageable));
 	}
 
 	private void assertModified(StatusAndHeaders statusAndHeaders) {

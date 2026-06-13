@@ -754,6 +754,53 @@ public class JpaWebTests extends CommonWebTests {
 		assertThat(observationContext.getPathPattern()).isEqualTo("/authors/{id}");
 	}
 
+	@Test // collection conditional requests
+	void collectionResourceSupportsConditionalGet() throws Exception {
+
+		String href = client.discoverUnique(LinkRelation.of("people")).expand().getHref();
+
+		MockHttpServletResponse response = mockMvc.perform(get(href)) //
+				.andExpect(status().isOk()) //
+				.andExpect(header().string(ETAG, is(notNullValue()))) //
+				.andReturn().getResponse();
+
+		mockMvc.perform(get(href).header(IF_NONE_MATCH, response.getHeader(ETAG))) //
+				.andExpect(status().isNotModified()) //
+				.andExpect(header().string(ETAG, is(notNullValue())));
+	}
+
+	@Test // collection conditional requests
+	void differentPagesProduceDifferentCollectionETags() throws Exception {
+
+		String href = client.discoverUnique(LinkRelation.of("people")).expand().getHref();
+
+		String firstPageETag = mockMvc.perform(get(href + "?page=0&size=1")) //
+				.andExpect(status().isOk()) //
+				.andReturn().getResponse().getHeader(ETAG);
+
+		String secondPageETag = mockMvc.perform(get(href + "?page=1&size=1")) //
+				.andExpect(status().isOk()) //
+				.andReturn().getResponse().getHeader(ETAG);
+
+		assertThat(firstPageETag).isNotNull();
+		assertThat(secondPageETag).isNotNull();
+		assertThat(firstPageETag).isNotEqualTo(secondPageETag);
+	}
+
+	@Test // collection conditional requests
+	void headCollectionResourceSupportsConditionalRequests() throws Exception {
+
+		String href = client.discoverUnique(LinkRelation.of("people")).expand().getHref();
+
+		MockHttpServletResponse response = mockMvc.perform(head(href)) //
+				.andExpect(status().isNoContent()) //
+				.andExpect(header().string(ETAG, is(notNullValue()))) //
+				.andReturn().getResponse();
+
+		mockMvc.perform(head(href).header(IF_NONE_MATCH, response.getHeader(ETAG))) //
+				.andExpect(status().isNotModified());
+	}
+
 	private List<Link> preparePersonResources(Person primary, Person... persons) throws Exception {
 
 		Link peopleLink = client.discoverUnique(LinkRelation.of("people"));

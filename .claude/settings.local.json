@@ -1,0 +1,40 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./mvnw -q -pl spring-data-rest-webmvc -am -Dtest=HttpHeadersPreparerUnitTests,ResourceStatusUnitTests -DfailIfNoTests=false test)",
+      "Bash(java -version)",
+      "Bash(echo \"$JAVA_HOME\")",
+      "Read(//c/Program Files/**)",
+      "Read(//c/Program Files/Microsoft/**)",
+      "Read(//d/developSoftWare/Java/**)",
+      "Read(//d/developSoftWare/**)",
+      "Read(//c/Users/61910/**)",
+      "Bash(export JAVA_HOME=\"/d/developSoftWare/IntelliJ IDEA 2023.2.4/jbr\")",
+      "Bash(\"/d/developSoftWare/apache-maven-3.6.3/bin/mvn\" -version)",
+      "Bash(curl -sI --max-time 5 https://repo.maven.apache.org/maven2/)",
+      "Bash(echo \"curl_exit=$?\")",
+      "Bash(cd:*)",
+      "Bash(\"/d/developSoftWare/apache-maven-3.6.3/bin/mvn\" -q -pl spring-data-rest-webmvc -am test -Dtest=HttpHeadersPreparerUnitTests,ResourceStatusUnitTests -DfailIfNoTests=false)",
+      "Bash(DEST=\"/c/Users/61910/.m2/wrapper/dists/apache-maven-3.9.16-bin/5grr65jo27hi51sujmtcldfovl\" rm -f \"$DEST/apache-maven-3.9.16-bin.zip.part\" 2)",
+      "Bash(1 echo:*)",
+      "Bash(mkdir -p /tmp/mvn39)",
+      "Bash(curl -fsSL --retry 3 -o /tmp/mvn39/m.zip \"https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.16/apache-maven-3.9.16-bin.zip\")",
+      "Read(//tmp/mvn39/**)",
+      "Bash(xxd)",
+      "Bash(for p:*)",
+      "Bash(do echo:*)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz5-2/opus-bench-jaxz5-2-opus-20260613-180506/$p/**)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz5-2/opus-bench-jaxz5-2-opus-20260613-180506/$p/lib/**)",
+      "Bash(__NEW_LINE_2cbd9abfd006e7d2__ done:*)",
+      "Bash(\"/d/developSoftWare/IntelliJ IDEA 2023.2.4/plugins/maven/lib/maven3/bin/mvn\" -version)",
+      "Bash(\"/d/developSoftWare/IntelliJ IDEA 2023.2.4/plugins/maven/lib/maven3/bin/mvn\" -pl spring-data-rest-webmvc -am test -Dtest=HttpHeadersPreparerUnitTests,ResourceStatusUnitTests -DfailIfNoTests=false)",
+      "Bash(tee /tmp/wb.log)",
+      "Bash(\"/d/developSoftWare/IntelliJ IDEA 2023.2.4/plugins/maven/lib/maven3/bin/mvn\" -pl spring-data-rest-webmvc -am test -Dtest=HttpHeadersPreparerUnitTests,ResourceStatusUnitTests -Dsurefire.failIfNoSpecifiedTests=false)",
+      "Bash(\"/d/developSoftWare/IntelliJ IDEA 2023.2.4/plugins/maven/lib/maven3/bin/mvn\" -pl spring-data-rest-tests/spring-data-rest-tests-jpa -am test -Dtest=RepositoryEntityControllerIntegrationTests,JpaWebTests -Dsurefire.failIfNoSpecifiedTests=false)",
+      "Bash(tee /tmp/jpa.log)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz5-2/**)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz5-2/opus-bench-jaxz5-2-opus-20260613-180506/**)",
+      "Bash(\"/d/developSoftWare/IntelliJ IDEA 2023.2.4/plugins/maven/lib/maven3/bin/mvn\" -Pit -pl spring-data-rest-tests/spring-data-rest-tests-jpa -am test -Dtest=RepositoryEntityControllerIntegrationTests,JpaWebTests -Dsurefire.failIfNoSpecifiedTests=false)"
+    ]
+  }
+}

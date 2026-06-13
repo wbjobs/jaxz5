@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import org.springframework.data.mapping.PersistentEntity;
+import org.springframework.data.rest.webmvc.support.DefaultedPageable;
 import org.springframework.data.rest.webmvc.support.ETag;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.http.HttpHeaders;
@@ -82,6 +83,42 @@ class ResourceStatus {
 				: StatusAndHeaders.modified(responseHeaders);
 	}
 
+	/**
+	 * Returns the {@link StatusAndHeaders} calculated from the given {@link HttpHeaders}, collection of domain objects,
+	 * {@link PersistentEntity} and {@link DefaultedPageable}. The {@link ETag} computed for the collection takes the
+	 * requested page and sort into account so that {@code If-None-Match} and {@code If-Modified-Since} can be honored for
+	 * collection resources.
+	 *
+	 * @param requestHeaders must not be {@literal null}.
+	 * @param collection must not be {@literal null}.
+	 * @param entity must not be {@literal null}.
+	 * @param pageable must not be {@literal null}.
+	 * @return
+	 * @since 5.2
+	 */
+	public StatusAndHeaders getStatusAndHeaders(HttpHeaders requestHeaders, Iterable<?> collection,
+			PersistentEntity<?, ?> entity, DefaultedPageable pageable) {
+
+		Assert.notNull(requestHeaders, "Request headers must not be null");
+		Assert.notNull(collection, "Collection must not be null");
+		Assert.notNull(entity, "PersistentEntity must not be null");
+		Assert.notNull(pageable, "DefaultedPageable must not be null");
+
+		HttpHeaders responseHeaders = preparer.prepareHeaders(entity, collection, pageable);
+
+		// Check ETag for If-None-Match
+
+		List<String> ifNoneMatch = requestHeaders.getIfNoneMatch();
+		ETag eTag = ifNoneMatch.isEmpty() ? ETag.NO_ETAG : ETag.from(ifNoneMatch.get(0));
+
+		// Check last modification for If-Modified-Since
+
+		return (eTag != ETag.NO_ETAG && eTag.equals(ETag.from(responseHeaders.getETag())))
+				|| preparer.isCollectionStillValid(collection, requestHeaders)
+						? StatusAndHeaders.notModified(responseHeaders)
+						: StatusAndHeaders.modified(responseHeaders);
+	}
+
 	public static class StatusAndHeaders {
 
 		private final HttpHeaders headers;
@@ -97,6 +134,10 @@ class ResourceStatus {
 
 		boolean isModified() {
 			return this.modified;
+		}
+
+		HttpHeaders getHeaders() {
+			return this.headers;
 		}
 
 		private static StatusAndHeaders notModified(HttpHeaders headers) {
