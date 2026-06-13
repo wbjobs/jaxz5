@@ -15,6 +15,10 @@
  */
 package org.springframework.data.rest.webmvc;
 
+import java.util.Set;
+
+import org.jspecify.annotations.Nullable;
+
 import org.springframework.data.mapping.PersistentEntity;
 import org.springframework.data.mapping.context.PersistentEntities;
 import org.springframework.data.rest.core.support.SelfLinkProvider;
@@ -38,6 +42,7 @@ public class PersistentEntityResourceAssembler
 	private final Projector projector;
 	private final SelfLinkProvider linkProvider;
 	private final EmbeddedResourcesAssembler embeddedAssembler;
+	private final @Nullable Set<String> sparseFields;
 
 	/**
 	 * Creates a new {@link PersistentEntityResourceAssembler} for the given {@link PersistentEntities},
@@ -50,6 +55,22 @@ public class PersistentEntityResourceAssembler
 	 */
 	public PersistentEntityResourceAssembler(PersistentEntities entities, Projector projector, Associations associations,
 			SelfLinkProvider linkProvider) {
+		this(entities, projector, associations, linkProvider, null);
+	}
+
+	/**
+	 * Creates a new {@link PersistentEntityResourceAssembler} for the given {@link PersistentEntities},
+	 * {@link Projector}, {@link Associations}, {@link SelfLinkProvider} and sparse field set.
+	 *
+	 * @param entities must not be {@literal null}.
+	 * @param projector must not be {@literal null}.
+	 * @param associations must not be {@literal null}.
+	 * @param linkProvider must not be {@literal null}.
+	 * @param sparseFields can be {@literal null} for no sparse field filtering.
+	 * @since 5.1
+	 */
+	public PersistentEntityResourceAssembler(PersistentEntities entities, Projector projector, Associations associations,
+			SelfLinkProvider linkProvider, @Nullable Set<String> sparseFields) {
 
 		Assert.notNull(entities, "PersistentEntities must not be null");
 		Assert.notNull(projector, "Projector must not be null");
@@ -59,6 +80,7 @@ public class PersistentEntityResourceAssembler
 		this.entities = entities;
 		this.projector = projector;
 		this.linkProvider = linkProvider;
+		this.sparseFields = sparseFields;
 		this.embeddedAssembler = new EmbeddedResourcesAssembler(entities, associations, projector);
 	}
 
@@ -87,6 +109,7 @@ public class PersistentEntityResourceAssembler
 
 		return PersistentEntityResource.build(instance, entity).//
 				withEmbedded(getEmbeddedResources(source)).//
+				withSparseFields(sparseFields).//
 				withLink(getExpandedSelfLink(source)).//
 				withLink(linkProvider.createSelfLinkFor(source));
 	}

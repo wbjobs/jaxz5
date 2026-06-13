@@ -73,6 +73,7 @@ public class RepositoryRestConfiguration {
 	private final ProjectionDefinitionConfiguration projectionConfiguration;
 	private final MetadataConfiguration metadataConfiguration;
 	private final EntityLookupConfiguration entityLookupConfiguration;
+	private final SparseFieldConfiguration sparseFieldConfiguration;
 
 	private final ExposureConfiguration exposureConfiguration;
 	private final EnumTranslationConfiguration enumTranslationConfiguration;
@@ -99,6 +100,7 @@ public class RepositoryRestConfiguration {
 		this.enumTranslationConfiguration = enumTranslationConfiguration;
 		this.entityLookupConfiguration = new EntityLookupConfiguration();
 		this.exposureConfiguration = new ExposureConfiguration();
+		this.sparseFieldConfiguration = new SparseFieldConfiguration();
 
 		this.linkRelationProvider = new DelegatingLinkRelationProvider( //
 				new AnnotationLinkRelationProvider(), //
@@ -536,6 +538,16 @@ public class RepositoryRestConfiguration {
 	 */
 	public ProjectionDefinitionConfiguration getProjectionConfiguration() {
 		return projectionConfiguration;
+	}
+
+	/**
+	 * Returns the {@link SparseFieldConfiguration} to configure sparse field projection support.
+	 *
+	 * @return the {@link SparseFieldConfiguration}, never {@literal null}.
+	 * @since 5.1
+	 */
+	public SparseFieldConfiguration getSparseFieldConfiguration() {
+		return sparseFieldConfiguration;
 	}
 
 	/**

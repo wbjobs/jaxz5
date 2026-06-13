@@ -185,25 +185,33 @@ public class PersistentEntityJackson2Module extends SimpleModule {
 				return;
 			}
 
-			Links links = getLinks(resource);
+			// Activate sparse field filtering for this serialization tree
+			SparseFieldContext.setCurrentFields(resource.getSparseFields());
+			try {
 
-			if (TargetAware.class.isInstance(content)) {
+				Links links = getLinks(resource);
 
-				TargetAware targetAware = (TargetAware) content;
-				provider.defaultSerializeValue(new ProjectionResource(targetAware, links), jgen);
-				return;
-			}
+				if (TargetAware.class.isInstance(content)) {
 
-			@SuppressWarnings("deprecation")
-			EntityModel<Object> resourceToRender = new EntityModel<Object>(resource.getContent(), links) {
-
-				@JsonUnwrapped
-				public Iterable<?> getEmbedded() {
-					return resource.getEmbeddeds();
+					TargetAware targetAware = (TargetAware) content;
+					provider.defaultSerializeValue(new ProjectionResource(targetAware, links), jgen);
+					return;
 				}
-			};
 
-			provider.defaultSerializeValue(resourceToRender, jgen);
+				@SuppressWarnings("deprecation")
+				EntityModel<Object> resourceToRender = new EntityModel<Object>(resource.getContent(), links) {
+
+					@JsonUnwrapped
+					public Iterable<?> getEmbedded() {
+						return resource.getEmbeddeds();
+					}
+				};
+
+				provider.defaultSerializeValue(resourceToRender, jgen);
+
+			} finally {
+				SparseFieldContext.clear();
+			}
 		}
 
 		private Links getLinks(PersistentEntityResource resource) {
@@ -404,6 +412,7 @@ public class PersistentEntityJackson2Module extends SimpleModule {
 
 			return invoker.invokeProcessorsFor(PersistentEntityResource.build(value, entity).//
 					withEmbedded(assembler.getEmbeddedResources(value)).//
+					withSparseFields(SparseFieldContext.getCurrentFields()).//
 					buildNested());
 		}
 	}

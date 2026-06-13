@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find . -name *.jar -path */jackson*)",
+      "Bash(find . -path */tools/jackson/databind/ser/FilterProvider* -o -path */tools/jackson/databind/ser/std/SimpleBeanPropertyFilter*)",
+      "Bash(find . -path */tools/jackson/databind/ser/FilterProvider* -o -path */tools/jackson/databind/ser/PropertyFilter* -o -path */tools/jackson/databind/ser/impl/SimpleBeanPropertyFilter* -o -path */tools/jackson/databind/ser/impl/SimpleFilterProvider*)",
+      "Bash(find ~/.m2 -path */tools/jackson/databind* -name *.jar)",
+      "Bash(find ~/.m2 -name jackson-databind-*.jar -path *tools*)",
+      "Bash(find ~/.gradle -name jackson-databind-*.jar -path *tools*)",
+      "Bash(mvn dependency:build-classpath -pl spring-data-rest-webmvc -q)",
+      "Bash(tr ';' '\\\\n')",
+      "Bash(mvn dependency:build-classpath -pl spring-data-rest-webmvc -DincludeScope=compile -Dmdep.outputFile=/tmp/cp.txt -q)",
+      "Read(//tmp/**)",
+      "Bash(find /c/Users/61910/.m2 -name jackson-databind-*.jar)",
+      "Bash(find /c/Users/61910/.m2 -path *tools/jackson* -name *.jar)",
+      "Bash(find /c/Users/61910/.m2 -name jackson-databind-3* -type d)",
+      "Bash(find /c/Users/61910/.m2 -path *tools.jackson* -type d)",
+      "Bash(mvn dependency:resolve -pl spring-data-rest-webmvc -q)",
+      "Bash(./mvnw dependency:resolve -pl spring-data-rest-webmvc -q)",
+      "Bash(java -version)",
+      "Bash(./mvnw -version)",
+      "WebSearch",
+      "WebFetch(domain:javadoc.io)"
+    ]
+  }
+}

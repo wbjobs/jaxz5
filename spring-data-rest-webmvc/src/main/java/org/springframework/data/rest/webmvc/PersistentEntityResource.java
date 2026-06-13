@@ -18,6 +18,7 @@ package org.springframework.data.rest.webmvc;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.mapping.PersistentEntity;
@@ -49,6 +50,7 @@ public class PersistentEntityResource extends EntityModel<Object> {
 	private final PersistentEntity<?, ?> entity;
 	private final Iterable<EmbeddedWrapper> embeddeds;
 	private final boolean isNew, nested;
+	private final @Nullable Set<String> sparseFields;
 
 	/**
 	 * Creates a new {@link PersistentEntityResource} for the given {@link PersistentEntity}, content, embedded
@@ -58,9 +60,11 @@ public class PersistentEntityResource extends EntityModel<Object> {
 	 * @param content must not be {@literal null}.
 	 * @param links must not be {@literal null}.
 	 * @param embeddeds can be {@literal null}.
+	 * @param sparseFields can be {@literal null}.
 	 */
 	private PersistentEntityResource(PersistentEntity<?, ?> entity, Object content, Iterable<Link> links,
-			@Nullable Iterable<EmbeddedWrapper> embeddeds, boolean isNew, boolean nested) {
+			@Nullable Iterable<EmbeddedWrapper> embeddeds, boolean isNew, boolean nested,
+			@Nullable Set<String> sparseFields) {
 
 		super(content, links);
 
@@ -70,6 +74,7 @@ public class PersistentEntityResource extends EntityModel<Object> {
 		this.embeddeds = embeddeds == null ? NO_EMBEDDEDS : embeddeds;
 		this.isNew = isNew;
 		this.nested = nested;
+		this.sparseFields = sparseFields;
 	}
 
 	/**
@@ -131,6 +136,18 @@ public class PersistentEntityResource extends EntityModel<Object> {
 	}
 
 	/**
+	 * Returns the set of field names to include in the serialized output,
+	 * or {@literal null} if no sparse field filtering is active.
+	 *
+	 * @return the sparse field set, or {@literal null}.
+	 * @since 5.1
+	 */
+	@JsonIgnore
+	public @Nullable Set<String> getSparseFields() {
+		return sparseFields;
+	}
+
+	/**
 	 * Creates a new {@link Builder} to create {@link PersistentEntityResource}s eventually.
 	 *
 	 * @param content must not be {@literal null}.
@@ -153,6 +170,7 @@ public class PersistentEntityResource extends EntityModel<Object> {
 		private final List<Link> links = new ArrayList<Link>();
 
 		private @Nullable Iterable<EmbeddedWrapper> embeddeds;
+		private @Nullable Set<String> sparseFields;
 
 		/**
 		 * Creates a new {@link Builder} instance for the given content and {@link PersistentEntity}.
@@ -206,12 +224,24 @@ public class PersistentEntityResource extends EntityModel<Object> {
 		}
 
 		/**
+		 * Configures sparse field filtering for this resource.
+		 *
+		 * @param fields the set of field names to include, or {@literal null} for no filtering.
+		 * @return the builder
+		 * @since 5.1
+		 */
+		public Builder withSparseFields(@Nullable Set<String> fields) {
+			this.sparseFields = fields;
+			return this;
+		}
+
+		/**
 		 * Finally creates the {@link PersistentEntityResource} instance.
 		 *
 		 * @return
 		 */
 		public PersistentEntityResource build() {
-			return new PersistentEntityResource(entity, content, links, embeddeds, false, false);
+			return new PersistentEntityResource(entity, content, links, embeddeds, false, false, sparseFields);
 		}
 
 		/**
@@ -221,11 +251,11 @@ public class PersistentEntityResource extends EntityModel<Object> {
 		 * @return
 		 */
 		public PersistentEntityResource forCreation() {
-			return new PersistentEntityResource(entity, content, links, embeddeds, true, false);
+			return new PersistentEntityResource(entity, content, links, embeddeds, true, false, sparseFields);
 		}
 
 		public PersistentEntityResource buildNested() {
-			return new PersistentEntityResource(entity, content, links, embeddeds, false, true);
+			return new PersistentEntityResource(entity, content, links, embeddeds, false, true, sparseFields);
 		}
 	}
 

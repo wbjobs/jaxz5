@@ -936,7 +936,8 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 		}
 
 		return new PersistentEntityResourceAssemblerArgumentResolver(persistentEntities.get(), selfLinkProvider.get(),
-				repositoryRestConfiguration.get().getProjectionConfiguration(), projectionFactory, associationLinks.get());
+				repositoryRestConfiguration.get().getProjectionConfiguration(), projectionFactory, associationLinks.get(),
+				repositoryRestConfiguration.get().getSparseFieldConfiguration());
 	}
 
 	protected Builder basicObjectMapperBuilder() {
@@ -956,6 +957,10 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 		if (repositoryRestConfiguration.get().isEnableEnumTranslation()) {
 			mapperBuilder.addModule(new JacksonSerializers(enumTranslator.get()));
 		}
+
+		// Register sparse field filter support
+		mapperBuilder.addMixIn(Object.class, SparseFieldFilterMixin.class);
+		mapperBuilder.filterProvider(new SparseFieldFilterProvider());
 
 		return mapperBuilder;
 	}
