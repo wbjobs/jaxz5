@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./mvnw -q -pl spring-data-rest-tests/spring-data-rest-tests-jpa -am -DfailIfNoTests=false -Dtest='JpaWebTests#rejectsPutForNonMatchingIfMatchHeader+rejectsDeleteForNonMatchingIfMatchHeader' test)",
+      "Bash(echo \"JAVA_HOME=$JAVA_HOME\")",
+      "Bash(java -version)",
+      "Read(//c/Program Files/**)",
+      "Read(//c/Program Files/Microsoft/**)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz5-1/opus-bench-jaxz5-1-opus-20260613-180506/$HOME/.jdks/**)",
+      "Bash(/dev/null echo:*)",
+      "Read(//c//**)",
+      "Bash(ls -d /d/developSoftWare/*/ 2)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz5-1/opus-bench-jaxz5-1-opus-20260613-180506/$HOME/.sdkman/candidates/java/**)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz5-1/opus-bench-jaxz5-1-opus-20260613-180506/**)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz5-1/opus-bench-jaxz5-1-opus-20260613-180506/$HOME/.m2/**)",
+      "Bash(JBR=\"/d/developSoftWare/IntelliJ IDEA 2023.2.4/jbr\")",
+      "Bash(\"$JBR/bin/java.exe\" -version)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz5-1/opus-bench-jaxz5-1-opus-20260613-180506/$JBR/bin/**)",
+      "Bash(\"$JBR/bin/javac.exe\" -version)",
+      "Bash(export JAVA_HOME=\"/d/developSoftWare/IntelliJ IDEA 2023.2.4/jbr\")",
+      "Bash(export PATH=\"$JAVA_HOME/bin:$PATH\")",
+      "Bash(./mvnw -q -pl spring-data-rest-tests/spring-data-rest-tests-jpa -am test-compile)",
+      "Bash(echo \"EXIT=$PIPESTATUS[0]\")",
+      "Bash(\"/d/developSoftWare/apache-maven-3.6.3/bin/mvn\" -version)",
+      "Bash(MVN=\"/c/Users/61910/.m2/wrapper/dists/apache-maven-3.9.6-bin/439sdfsg2nbdob9ciift5h5nse/apache-maven-3.9.6/bin/mvn\")",
+      "Bash(\"$MVN\" -q -pl spring-data-rest-tests/spring-data-rest-tests-jpa -am test-compile)",
+      "Bash(\"$MVN\" -q -pl :spring-data-rest-tests-jpa -am test-compile)",
+      "Bash(python -c \":*)",
+      "Bash(PYTHONIOENCODING=utf-8 python -c \":*)",
+      "Bash(find /d -maxdepth 4 -type d -name jbr)",
+      "Read(//c/Program Files \\(x86\\)/**)",
+      "Read(//c/Users/61910/AppData/Local/JetBrains/**)",
+      "Bash(\"$JAVA_HOME/bin/javac\" -version)",
+      "Bash(\"$MVN\" -pl :spring-data-rest-tests-jpa -am test-compile -DskipTests)",
+      "Bash(\"$MVN\" -Pit -pl :spring-data-rest-tests-jpa -am test-compile -DskipTests)"
+    ]
+  }
+}

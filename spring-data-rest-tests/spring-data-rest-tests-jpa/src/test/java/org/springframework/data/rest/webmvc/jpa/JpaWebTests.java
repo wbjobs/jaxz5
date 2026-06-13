@@ -591,6 +591,65 @@ public class JpaWebTests extends CommonWebTests {
 						.hasStatus(HttpStatus.PRECONDITION_FAILED);
 	}
 
+	@Test // If-Match enforces optimistic locking on PUT
+	void rejectsPutForNonMatchingIfMatchHeader() throws Exception {
+
+		Link receiptsLink = client.discoverUnique("receipts");
+
+		Receipt receipt = new Receipt();
+		receipt.setAmount(new BigDecimal(50));
+		receipt.setSaleItem("Springy Tacos");
+
+		MockHttpServletResponse created = postAndGet(receiptsLink, mapper.writeValueAsString(receipt),
+				MediaType.APPLICATION_JSON);
+
+		Link selfLink = client.assertHasLinkWithRel(IanaLinkRelations.SELF, created);
+		String currentETag = created.getHeader("ETag");
+
+		String update = "{ \"saleItem\" : \"Springy Burritos\", \"amount\" : 75 }";
+
+		// A non-matching If-Match must be rejected with 412 and must not modify the entity…
+		assertThat(mvc.perform(put(selfLink.getHref()).content(update)
+				.contentType(MediaType.APPLICATION_JSON).header(IF_MATCH, "\"falseETag\"")))
+						.hasStatus(HttpStatus.PRECONDITION_FAILED);
+
+		// … while a matching If-Match is applied.
+		assertThat(mvc.perform(put(selfLink.getHref()).content(update)
+				.contentType(MediaType.APPLICATION_JSON).header(IF_MATCH, currentETag)))
+						.hasStatusOk();
+
+		assertThat(mvc.perform(get(selfLink.getHref())))
+				.bodyJson().extractingPath("$.saleItem").isEqualTo("Springy Burritos");
+	}
+
+	@Test // If-Match enforces optimistic locking on DELETE
+	void rejectsDeleteForNonMatchingIfMatchHeader() throws Exception {
+
+		Link receiptsLink = client.discoverUnique("receipts");
+
+		Receipt receipt = new Receipt();
+		receipt.setAmount(new BigDecimal(50));
+		receipt.setSaleItem("Springy Tacos");
+
+		MockHttpServletResponse created = postAndGet(receiptsLink, mapper.writeValueAsString(receipt),
+				MediaType.APPLICATION_JSON);
+
+		Link selfLink = client.assertHasLinkWithRel(IanaLinkRelations.SELF, created);
+		String currentETag = created.getHeader("ETag");
+
+		// A non-matching If-Match must be rejected with 412 and must leave the entity in place…
+		assertThat(mvc.perform(delete(selfLink.getHref()).header(IF_MATCH, "\"falseETag\"")))
+				.hasStatus(HttpStatus.PRECONDITION_FAILED);
+
+		assertThat(mvc.perform(get(selfLink.getHref()))).hasStatusOk();
+
+		// … while a matching If-Match actually deletes it.
+		assertThat(mvc.perform(delete(selfLink.getHref()).header(IF_MATCH, currentETag)))
+				.hasStatus(HttpStatus.NO_CONTENT);
+
+		assertThat(mvc.perform(get(selfLink.getHref()))).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
 	@Test // DATAREST-423
 	void invokesCustomControllerAndBindsDomainObjectCorrectly() throws Exception {
 
