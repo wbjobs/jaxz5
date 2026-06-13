@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls mvnw* pom.xml)",
+      "Bash(./mvnw -q -pl spring-data-rest-webmvc -am test-compile)",
+      "Read(//c/Program Files/**)",
+      "Read(//c/Program Files/Microsoft/**)",
+      "Read(//d/developSoftWare/Java/**)",
+      "Bash(ls -d /d/*jdk* /d/*JDK*)",
+      "Read(//d/Program Files/**)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz5-4/opus-bench-jaxz5-4-opus-20260613-180506/$HOME/scoop/apps/*jdk*/**)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz5-4/opus-bench-jaxz5-4-opus-20260613-180506/$HOME/.sdkman/candidates/java/**)",
+      "Read(//c/Program Files \\(x86\\)/**)",
+      "Bash(ls -d \"/c/Program Files/JetBrains/\"*/jbr)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz5-4/opus-bench-jaxz5-4-opus-20260613-180506/$HOME/AppData/Local/JetBrains/Toolbox/apps/*/*/*/**)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz5-4/opus-bench-jaxz5-4-opus-20260613-180506/$HOME/.gradle/jdks/**)",
+      "Read(//c/ProgramData/chocolatey/**)",
+      "Read(//c//**)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz5-4/opus-bench-jaxz5-4-opus-20260613-180506/$HOME/AppData/Local/Microsoft/WinGet/**)",
+      "Bash(./mvnw -q -pl spring-data-rest-tests/spring-data-rest-tests-jpa -am test -Dtest=JpaBatchCreateWebTests)"
+    ]
+  }
+}

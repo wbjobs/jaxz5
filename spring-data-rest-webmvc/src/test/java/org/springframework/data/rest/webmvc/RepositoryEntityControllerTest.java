@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.MessageSource;
 import org.springframework.data.keyvalue.core.mapping.KeyValuePersistentEntity;
 import org.springframework.data.keyvalue.core.mapping.context.KeyValueMappingContext;
 import org.springframework.data.mapping.context.PersistentEntities;
@@ -46,6 +47,7 @@ class RepositoryEntityControllerTest {
 	@Mock RepositoryEntityLinks repositoryEntityLinks;
 	@Mock HttpHeadersPreparer httpHeadersPreparer;
 	@Mock RepositoryInvoker invoker;
+	@Mock MessageSource messageSource;
 
 	KeyValueMappingContext<?, ?> mappingContext = new KeyValueMappingContext<>();
 
@@ -66,7 +68,7 @@ class RepositoryEntityControllerTest {
 
 		RootResourceInformation information = new RootResourceInformation(metadata, entity, invoker);
 		RepositoryEntityController repositoryEntityController = new RepositoryEntityController(
-				restConfiguration, repositoryEntityLinks, httpHeadersPreparer);
+				restConfiguration, repositoryEntityLinks, httpHeadersPreparer, messageSource);
 
 		assertThatExceptionOfType(ResourceNotFoundException.class) //
 				.isThrownBy(() -> repositoryEntityController.getItemResource(information, "1", null, null));

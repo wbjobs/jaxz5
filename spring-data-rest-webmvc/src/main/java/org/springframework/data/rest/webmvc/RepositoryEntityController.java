@@ -18,6 +18,7 @@ package org.springframework.data.rest.webmvc;
 import static org.springframework.http.HttpMethod.*;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -27,12 +28,17 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.ApplicationEventPublisherAware;
+import org.springframework.context.MessageSource;
+import org.springframework.context.support.MessageSourceAccessor;
 import org.springframework.core.convert.ConversionService;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.auditing.AuditableBeanWrapperFactory;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mapping.PersistentEntity;
 import org.springframework.data.querydsl.binding.QuerydslPredicate;
 import org.springframework.data.repository.support.RepositoryInvoker;
+import org.springframework.data.rest.core.RepositoryConstraintViolationException;
 import org.springframework.data.rest.core.config.RepositoryRestConfiguration;
 import org.springframework.data.rest.core.event.AfterCreateEvent;
 import org.springframework.data.rest.core.event.AfterDeleteEvent;
@@ -45,9 +51,11 @@ import org.springframework.data.rest.core.mapping.ResourceType;
 import org.springframework.data.rest.core.mapping.SearchResourceMappings;
 import org.springframework.data.rest.core.mapping.SupportedHttpMethods;
 import org.springframework.data.rest.webmvc.support.BackendId;
+import org.springframework.data.rest.webmvc.support.BatchCreateResult;
 import org.springframework.data.rest.webmvc.support.DefaultedPageable;
 import org.springframework.data.rest.webmvc.support.ETag;
 import org.springframework.data.rest.webmvc.support.ETagDoesntMatchException;
+import org.springframework.data.rest.webmvc.support.RepositoryConstraintViolationExceptionMessage;
 import org.springframework.data.rest.webmvc.support.RepositoryEntityLinks;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
@@ -91,6 +99,7 @@ class RepositoryEntityController
 	private final RepositoryRestConfiguration config;
 	private final HttpHeadersPreparer headersPreparer;
 	private final ResourceStatus resourceStatus;
+	private final MessageSourceAccessor accessor;
 
 	private @Nullable ApplicationEventPublisher publisher;
 
@@ -105,12 +114,13 @@ class RepositoryEntityController
 	 */
 	@Autowired
 	public RepositoryEntityController(RepositoryRestConfiguration config, RepositoryEntityLinks entityLinks,
-			HttpHeadersPreparer headersPreparer) {
+			HttpHeadersPreparer headersPreparer, MessageSource messageSource) {
 
 		this.entityLinks = entityLinks;
 		this.config = config;
 		this.headersPreparer = headersPreparer;
 		this.resourceStatus = ResourceStatus.of(headersPreparer);
+		this.accessor = new MessageSourceAccessor(messageSource);
 	}
 
 	@Override
@@ -255,6 +265,80 @@ class RepositoryEntityController
 
 		return createAndReturn(payload.getContent(), resourceInformation.getRequiredInvoker(), assembler,
 				config.returnBodyOnCreate(acceptHeader));
+	}
+
+	/**
+	 * <code>POST /{repository}</code> with {@code Content-Type: application/x-spring-data-batch+json} - Creates multiple
+	 * entities from a JSON array. Each element is created individually through the same {@link BeforeCreateEvent} /
+	 * {@link AfterCreateEvent} (and therefore validation) pipeline as a single creation, and a failure on one element does
+	 * not abort the others. The per-element outcome is reported as a {@code 207 Multi-Status} response.
+	 *
+	 * @param resourceInformation
+	 * @param payload the entities to create.
+	 * @param assembler
+	 * @return
+	 * @throws HttpRequestMethodNotSupportedException
+	 */
+	@ResponseBody
+	@RequestMapping(value = BASE_MAPPING, method = RequestMethod.POST,
+			consumes = RestMediaTypes.SPRING_DATA_BATCH_JSON_VALUE)
+	public ResponseEntity<BatchCreateResult> postCollectionResourceBatch(RootResourceInformation resourceInformation,
+			PersistentEntityResources payload, PersistentEntityResourceAssembler assembler)
+			throws HttpRequestMethodNotSupportedException {
+
+		resourceInformation.verifySupportedMethod(HttpMethod.POST, ResourceType.COLLECTION);
+
+		RepositoryInvoker invoker = resourceInformation.getRequiredInvoker();
+		List<BatchCreateResult.Item> items = new ArrayList<>(payload.size());
+
+		int index = 0;
+
+		for (PersistentEntityResource resource : payload) {
+			items.add(createBatchItem(index++, resource.getContent(), invoker, assembler));
+		}
+
+		return new ResponseEntity<>(new BatchCreateResult(items), HttpStatus.MULTI_STATUS);
+	}
+
+	/**
+	 * Creates a single element of a batch {@code POST}, isolating any per-element failure into a
+	 * {@link BatchCreateResult.Item} rather than aborting the whole request. Generic (non-validation) failures are
+	 * reported with client-safe messages only, mirroring {@link RepositoryRestExceptionHandler}.
+	 *
+	 * @param index the position of the element in the submitted array.
+	 * @param content the domain object to create.
+	 * @param invoker must not be {@literal null}.
+	 * @param assembler must not be {@literal null}.
+	 * @return the outcome of creating the element, never {@literal null}.
+	 */
+	private BatchCreateResult.Item createBatchItem(int index, Object content, RepositoryInvoker invoker,
+			PersistentEntityResourceAssembler assembler) {
+
+		try {
+
+			publishEvent(new BeforeCreateEvent(content));
+			Object savedObject = invoker.invokeSave(content);
+			publishEvent(new AfterCreateEvent(savedObject));
+
+			PersistentEntityResource resource = assembler.toFullResource(savedObject);
+			String location = assembler.getExpandedSelfLink(savedObject).getHref();
+
+			return BatchCreateResult.Item.created(index, resource, location);
+
+		} catch (RepositoryConstraintViolationException o_O) {
+
+			return BatchCreateResult.Item.invalid(index, HttpStatus.BAD_REQUEST.value(),
+					new RepositoryConstraintViolationExceptionMessage(o_O, accessor).getErrors());
+
+		} catch (OptimisticLockingFailureException | DataIntegrityViolationException o_O) {
+
+			return BatchCreateResult.Item.error(index, HttpStatus.CONFLICT.value(), "Could not commit changes!");
+
+		} catch (Exception o_O) {
+
+			return BatchCreateResult.Item.error(index, HttpStatus.INTERNAL_SERVER_ERROR.value(),
+					"Unexpected failure during request processing!");
+		}
 	}
 
 	/**

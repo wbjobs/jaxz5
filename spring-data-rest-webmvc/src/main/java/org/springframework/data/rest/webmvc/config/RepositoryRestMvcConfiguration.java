@@ -194,6 +194,7 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 	private final Lazy<RepositoryRestConfigurerDelegate> configurerDelegate;
 	private final Lazy<SelfLinkProvider> selfLinkProvider;
 	private final Lazy<PersistentEntityResourceHandlerMethodArgumentResolver> persistentEntityArgumentResolver;
+	private final Lazy<PersistentEntityResourcesHandlerMethodArgumentResolver> persistentEntityResourcesArgumentResolver;
 	private final Lazy<RootResourceInformationHandlerMethodArgumentResolver> repoRequestArgumentResolver;
 	private final Lazy<BaseUri> baseUri;
 	private final Lazy<RepositoryResourceMappings> resourceMappings;
@@ -255,6 +256,8 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 		this.selfLinkProvider = Lazy.of(() -> context.getBean(SelfLinkProvider.class));
 		this.persistentEntityArgumentResolver = Lazy
 				.of(() -> context.getBean(PersistentEntityResourceHandlerMethodArgumentResolver.class));
+		this.persistentEntityResourcesArgumentResolver = Lazy
+				.of(() -> context.getBean(PersistentEntityResourcesHandlerMethodArgumentResolver.class));
 		this.repoRequestArgumentResolver = Lazy
 				.of(() -> context.getBean(RootResourceInformationHandlerMethodArgumentResolver.class));
 		this.baseUri = Lazy.of(() -> context.getBean(BaseUri.class));
@@ -505,6 +508,20 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 	}
 
 	/**
+	 * Reads an incoming JSON array into multiple entities for batch creation.
+	 *
+	 * @return
+	 */
+	@Bean
+	public PersistentEntityResourcesHandlerMethodArgumentResolver persistentEntityResourcesArgumentResolver(
+			@Qualifier("defaultMessageConverters") List<HttpMessageConverter<?>> defaultMessageConverters,
+			RootResourceInformationHandlerMethodArgumentResolver repoRequestArgumentResolver) {
+
+		return new PersistentEntityResourcesHandlerMethodArgumentResolver(defaultMessageConverters,
+				repoRequestArgumentResolver);
+	}
+
+	/**
 	 * Turns a domain class into a {@link org.springframework.data.rest.webmvc.json.JsonSchema}.
 	 *
 	 * @return
@@ -641,6 +658,7 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 			@Qualifier("defaultMessageConverters") List<HttpMessageConverter<?>> defaultMessageConverters,
 			AlpsJacksonJsonHttpMessageConverter alpsJsonHttpMessageConverter, SelfLinkProvider selfLinkProvider,
 			PersistentEntityResourceHandlerMethodArgumentResolver persistentEntityArgumentResolver,
+			PersistentEntityResourcesHandlerMethodArgumentResolver persistentEntityResourcesArgumentResolver,
 			PersistentEntityResourceAssemblerArgumentResolver persistentEntityResourceAssemblerArgumentResolver,
 			RootResourceInformationHandlerMethodArgumentResolver repoRequestArgumentResolver,
 			RepositoryRestConfiguration repositoryRestConfiguration) {
@@ -652,7 +670,8 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 
 		RepositoryRestHandlerAdapter handlerAdapter = new RepositoryRestHandlerAdapter(
 				defaultMethodArgumentResolvers(selfLinkProvider, persistentEntityArgumentResolver,
-						persistentEntityResourceAssemblerArgumentResolver, repoRequestArgumentResolver));
+						persistentEntityResourcesArgumentResolver, persistentEntityResourceAssemblerArgumentResolver,
+						repoRequestArgumentResolver));
 		handlerAdapter.setWebBindingInitializer(initializer);
 		handlerAdapter.setMessageConverters(defaultMessageConverters);
 
@@ -758,6 +777,7 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 		er.setApplicationContext(applicationContext);
 		er.setCustomArgumentResolvers(
 				defaultMethodArgumentResolvers(selfLinkProvider.get(), persistentEntityArgumentResolver.get(),
+						persistentEntityResourcesArgumentResolver.get(),
 						persistentEntityResourceAssemblerArgumentResolver.get(), repoRequestArgumentResolver.get()));
 
 		var converters = new ArrayList<>(defaultMessageConverters.get());
@@ -894,6 +914,7 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 
 	protected List<HandlerMethodArgumentResolver> defaultMethodArgumentResolvers(SelfLinkProvider selfLinkProvider,
 			PersistentEntityResourceHandlerMethodArgumentResolver persistentEntityArgumentResolver,
+			PersistentEntityResourcesHandlerMethodArgumentResolver persistentEntityResourcesArgumentResolver,
 			PersistentEntityResourceAssemblerArgumentResolver persistentEntityResourceAssemblerArgumentResolver,
 			RootResourceInformationHandlerMethodArgumentResolver repoRequestArgumentResolver) {
 
@@ -907,6 +928,7 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 				new MappingAwareSortArgumentResolver(sortTranslator, this.sortResolver.get()), //
 				repoRequestArgumentResolver, //
 				persistentEntityArgumentResolver, //
+				persistentEntityResourcesArgumentResolver, //
 				resourceMetadataHandlerMethodArgumentResolver.get(), //
 				HttpMethodHandlerMethodArgumentResolver.INSTANCE, //
 				persistentEntityResourceAssemblerArgumentResolver, //

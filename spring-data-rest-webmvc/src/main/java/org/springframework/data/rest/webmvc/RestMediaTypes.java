@@ -39,6 +39,9 @@ public class RestMediaTypes {
 	public static final String SPRING_DATA_COMPACT_JSON_VALUE = "application/x-spring-data-compact+json";
 	public static final MediaType SPRING_DATA_COMPACT_JSON = MediaType.valueOf(SPRING_DATA_COMPACT_JSON_VALUE);
 
+	public static final String SPRING_DATA_BATCH_JSON_VALUE = "application/x-spring-data-batch+json";
+	public static final MediaType SPRING_DATA_BATCH_JSON = MediaType.valueOf(SPRING_DATA_BATCH_JSON_VALUE);
+
 	public static final String TEXT_URI_LIST_VALUE = "text/uri-list";
 	public static final MediaType TEXT_URI_LIST = MediaType.valueOf(TEXT_URI_LIST_VALUE);
 }

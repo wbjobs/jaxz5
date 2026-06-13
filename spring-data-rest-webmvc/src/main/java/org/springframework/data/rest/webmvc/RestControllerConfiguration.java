@@ -15,6 +15,7 @@
  */
 package org.springframework.data.rest.webmvc;
 
+import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.repository.support.Repositories;
@@ -71,8 +72,9 @@ public class RestControllerConfiguration {
 	 * @return never {@literal null}.
 	 */
 	@Bean
-	RepositoryEntityController repositoryEntityController(HttpHeadersPreparer headersPreparer) {
-		return new RepositoryEntityController(restConfiguration, entityLinks, headersPreparer);
+	RepositoryEntityController repositoryEntityController(HttpHeadersPreparer headersPreparer,
+			MessageSource messageSource) {
+		return new RepositoryEntityController(restConfiguration, entityLinks, headersPreparer, messageSource);
 	}
 
 	/**
