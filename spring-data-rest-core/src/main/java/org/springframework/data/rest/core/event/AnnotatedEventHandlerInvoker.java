@@ -105,6 +105,8 @@ public class AnnotatedEventHandlerInvoker implements ApplicationListener<Reposit
 
 			inspect(bean, method, HandleBeforeCreate.class, BeforeCreateEvent.class);
 			inspect(bean, method, HandleAfterCreate.class, AfterCreateEvent.class);
+			inspect(bean, method, HandleBeforeRead.class, BeforeReadEvent.class);
+			inspect(bean, method, HandleAfterRead.class, AfterReadEvent.class);
 			inspect(bean, method, HandleBeforeSave.class, BeforeSaveEvent.class);
 			inspect(bean, method, HandleAfterSave.class, AfterSaveEvent.class);
 			inspect(bean, method, HandleBeforeLinkSave.class, BeforeLinkSaveEvent.class);

@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./mvnw -q -pl spring-data-rest-core test -Dtest=RepositoryEventIntegrationTests,AnnotatedEventHandlerInvokerUnitTests)",
+      "Bash(for d:*)",
+      "Bash(do echo:*)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz5-3/opus-bench-jaxz5-3-opus-20260613-180506/**)",
+      "Bash(done)",
+      "Read(//d/developSoftWare/Java/**)",
+      "Read(//d/developSoftWare/**)",
+      "Read(//c/Users/61910/**)",
+      "Bash(\"/d/developSoftWare/IntelliJ IDEA 2023.2.4/jbr/bin/java\" -version)",
+      "Bash(export JAVA_HOME=\"/d/developSoftWare/IntelliJ IDEA 2023.2.4/jbr\")",
+      "Bash(export PATH=\"$JAVA_HOME/bin:$PATH\")",
+      "Bash(java -version)",
+      "Bash(export PATH=\"$JAVA_HOME/bin:$PATH\" MVN=\"/c/Users/61910/.m2/wrapper/dists/apache-maven-3.9.6-bin/439sdfsg2nbdob9ciift5h5nse/apache-maven-3.9.6/bin/mvn\" \"$MVN\" -v)",
+      "Bash(curl -sS -m 8 -o /dev/null -w \"central HTTP %{http_code}\\\\n\" https://repo.maven.apache.org/maven2/)",
+      "Bash(MVN=\"/c/Users/61910/.m2/wrapper/dists/apache-maven-3.9.6-bin/439sdfsg2nbdob9ciift5h5nse/apache-maven-3.9.6/bin/mvn\")",
+      "Bash(\"$MVN\" -q -pl spring-data-rest-core test -Dtest=RepositoryEventIntegrationTests,AnnotatedEventHandlerInvokerUnitTests)",
+      "Bash(\"$MVN\" -q -pl spring-data-rest-tests/spring-data-rest-tests-jpa -am test -Dtest=RepositoryEntityControllerIntegrationTests)",
+      "Bash(\"$MVN\" -q -Pit -pl :spring-data-rest-tests-jpa -am test -Dtest=RepositoryEntityControllerIntegrationTests)",
+      "Bash(\"$MVN\" -q -Pit -pl :spring-data-rest-tests-jpa -am test -Dtest=RepositoryEntityControllerIntegrationTests -Dsurefire.failIfNoSpecifiedTests=false)"
+    ]
+  }
+}

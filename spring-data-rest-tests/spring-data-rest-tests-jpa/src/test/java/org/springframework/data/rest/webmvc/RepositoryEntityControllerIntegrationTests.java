@@ -29,13 +29,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mapping.context.PersistentEntities;
 import org.springframework.data.projection.SpelAwareProxyProjectionFactory;
 import org.springframework.data.repository.support.RepositoryInvoker;
 import org.springframework.data.rest.core.config.RepositoryRestConfiguration;
+import org.springframework.data.rest.core.event.AfterReadEvent;
+import org.springframework.data.rest.core.event.BeforeReadEvent;
 import org.springframework.data.rest.tests.AbstractControllerIntegrationTests;
 import org.springframework.data.rest.webmvc.RepositoryEntityControllerIntegrationTests.ConfigurationCustomizer;
 import org.springframework.data.rest.webmvc.config.RepositoryRestConfigurer;
@@ -47,6 +52,7 @@ import org.springframework.data.rest.webmvc.jpa.Order;
 import org.springframework.data.rest.webmvc.jpa.Person;
 import org.springframework.data.rest.webmvc.support.DefaultedPageable;
 import org.springframework.data.rest.webmvc.support.ETag;
+import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -72,6 +78,7 @@ class RepositoryEntityControllerIntegrationTests extends AbstractControllerInteg
 	@Autowired RepositoryRestConfiguration configuration;
 	@Autowired PersistentEntityResourceAssembler assembler;
 	@Autowired PersistentEntities entities;
+	@Autowired ApplicationContext context;
 
 	@Configuration
 	static class ConfigurationCustomizer {
@@ -254,6 +261,50 @@ class RepositoryEntityControllerIntegrationTests extends AbstractControllerInteg
 				address.id, assembler, new HttpHeaders());
 
 		assertThat(entity.getHeaders().getETag()).isNotNull();
+	}
+
+	@Test
+	void publishesReadEventsForItemResource() throws Exception {
+
+		Address address = repository.save(new Address());
+
+		ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
+		controller.setApplicationEventPublisher(publisher);
+
+		try {
+
+			controller.getItemResource(getResourceInformation(Address.class), address.id, assembler, new HttpHeaders());
+
+			verify(publisher).publishEvent((Object) any(BeforeReadEvent.class));
+			verify(publisher).publishEvent((Object) any(AfterReadEvent.class));
+
+		} finally {
+			controller.setApplicationEventPublisher(context);
+		}
+	}
+
+	@Test
+	void publishesReadEventsForCollectionResource() throws Exception {
+
+		getResourceInformation(Person.class).getRequiredInvoker().invokeSave(new Person());
+
+		RepresentationModelAssemblers assemblers = mock(RepresentationModelAssemblers.class);
+		when(assemblers.toCollectionModel(any(), any())).thenReturn(CollectionModel.empty());
+
+		ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
+		controller.setApplicationEventPublisher(publisher);
+
+		try {
+
+			controller.getCollectionResource(getResourceInformation(Person.class),
+					new DefaultedPageable(Pageable.unpaged(), false), Sort.unsorted(), assemblers);
+
+			verify(publisher, atLeastOnce()).publishEvent((Object) any(BeforeReadEvent.class));
+			verify(publisher, atLeastOnce()).publishEvent((Object) any(AfterReadEvent.class));
+
+		} finally {
+			controller.setApplicationEventPublisher(context);
+		}
 	}
 
 	@Test // DATAREST-724

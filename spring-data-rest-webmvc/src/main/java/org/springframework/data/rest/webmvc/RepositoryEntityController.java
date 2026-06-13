@@ -36,9 +36,11 @@ import org.springframework.data.repository.support.RepositoryInvoker;
 import org.springframework.data.rest.core.config.RepositoryRestConfiguration;
 import org.springframework.data.rest.core.event.AfterCreateEvent;
 import org.springframework.data.rest.core.event.AfterDeleteEvent;
+import org.springframework.data.rest.core.event.AfterReadEvent;
 import org.springframework.data.rest.core.event.AfterSaveEvent;
 import org.springframework.data.rest.core.event.BeforeCreateEvent;
 import org.springframework.data.rest.core.event.BeforeDeleteEvent;
+import org.springframework.data.rest.core.event.BeforeReadEvent;
 import org.springframework.data.rest.core.event.BeforeSaveEvent;
 import org.springframework.data.rest.core.mapping.ResourceMetadata;
 import org.springframework.data.rest.core.mapping.ResourceType;
@@ -193,9 +195,15 @@ class RepositoryEntityController
 		Iterable<?> results = invoker.invokeFindAll(pageable.getPageable());
 		ResourceMetadata metadata = resourceInformation.getResourceMetadata();
 
-		return assemblers.toCollectionModel(results, metadata.getDomainType()) // ,
+		results.forEach(it -> publishEvent(new BeforeReadEvent(it)));
+
+		CollectionModel<?> resources = assemblers.toCollectionModel(results, metadata.getDomainType()) // ,
 																				// ControllerUtils.getDefaultSelfLink())
 				.add(getCollectionResourceLinks(resourceInformation, pageable));
+
+		results.forEach(it -> publishEvent(new AfterReadEvent(it)));
+
+		return resources;
 	}
 
 	private Links getCollectionResourceLinks(RootResourceInformation resourceInformation, DefaultedPageable pageable) {
@@ -318,10 +326,16 @@ class RepositoryEntityController
 
 		return getItemResource(resourceInformation, id).map(it -> {
 
+			publishEvent(new BeforeReadEvent(it));
+
 			PersistentEntity<?, ?> entity = resourceInformation.getPersistentEntity();
 
-			return resourceStatus.getStatusAndHeaders(headers, it, entity).toResponseEntity(//
-					() -> assembler.toFullResource(it));
+			ResponseEntity<EntityModel<?>> resource = resourceStatus.getStatusAndHeaders(headers, it, entity)
+					.toResponseEntity(() -> assembler.toFullResource(it));
+
+			publishEvent(new AfterReadEvent(it));
+
+			return resource;
 
 		}).orElseThrow(() -> new ResourceNotFoundException());
 	}
