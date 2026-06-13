@@ -70,6 +70,7 @@ import org.springframework.data.rest.core.event.AnnotatedEventHandlerInvoker;
 import org.springframework.data.rest.core.event.ValidatingRepositoryEventListener;
 import org.springframework.data.rest.core.mapping.RepositoryResourceMappings;
 import org.springframework.data.rest.core.mapping.ResourceMappings;
+import org.springframework.data.rest.core.mapping.ResourceType;
 import org.springframework.data.rest.core.support.DefaultSelfLinkProvider;
 import org.springframework.data.rest.core.support.EntityLookup;
 import org.springframework.data.rest.core.support.RepositoryRelProvider;
@@ -79,6 +80,7 @@ import org.springframework.data.rest.webmvc.BasePathAwareHandlerMapping;
 import org.springframework.data.rest.webmvc.BaseUri;
 import org.springframework.data.rest.webmvc.EmbeddedResourcesAssembler;
 import org.springframework.data.rest.webmvc.HttpHeadersPreparer;
+import org.springframework.data.rest.webmvc.HttpMethodHandler;
 import org.springframework.data.rest.webmvc.ProfileResourceProcessor;
 import org.springframework.data.rest.webmvc.RepositoryRestExceptionHandler;
 import org.springframework.data.rest.webmvc.RepositoryRestHandlerAdapter;
@@ -715,6 +717,37 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 	public RepositoryResourceMappings resourceMappings(Repositories repositories, PersistentEntities persistentEntities,
 			RepositoryRestConfiguration repositoryRestConfiguration) {
 		return new RepositoryResourceMappings(repositories, persistentEntities, repositoryRestConfiguration);
+	}
+
+	/**
+	 * Registry of {@link HttpMethodHandler}s for custom HTTP methods. Collects {@link HttpMethodHandler} beans as well as
+	 * handlers contributed via {@link RepositoryRestConfigurer#configureHttpMethodHandlers(HttpMethodHandlerRegistry)} and
+	 * declares each handler's method in the {@link RepositoryRestConfiguration}, so it is advertised via the
+	 * {@code OPTIONS} {@code Allow} header and passes the method support check.
+	 *
+	 * @since 5.1
+	 */
+	@Bean
+	public HttpMethodHandlerRegistry httpMethodHandlerRegistry(ObjectProvider<HttpMethodHandler> handlers,
+			RepositoryRestConfiguration repositoryRestConfiguration) {
+
+		HttpMethodHandlerRegistry registry = new HttpMethodHandlerRegistry();
+
+		handlers.orderedStream().forEach(registry::register);
+		configurerDelegate.get().configureHttpMethodHandlers(registry);
+
+		for (HttpMethodHandler handler : registry.getHandlers()) {
+
+			ResourceType[] supported = Arrays.stream(ResourceType.values()) //
+					.filter(handler::supports) //
+					.toArray(ResourceType[]::new);
+
+			if (supported.length > 0) {
+				repositoryRestConfiguration.registerHttpMethod(handler.getMethod(), supported);
+			}
+		}
+
+		return registry;
 	}
 
 	/**

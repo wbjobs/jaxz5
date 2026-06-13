@@ -25,9 +25,11 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.data.repository.support.Repositories;
 import org.springframework.data.rest.core.annotation.RepositoryRestResource;
 import org.springframework.data.rest.core.annotation.RestResource;
+import org.springframework.data.rest.core.mapping.CustomHttpMethods;
 import org.springframework.data.rest.core.mapping.ExposureConfiguration;
 import org.springframework.data.rest.core.mapping.RepositoryDetectionStrategy;
 import org.springframework.data.rest.core.mapping.RepositoryDetectionStrategy.RepositoryDetectionStrategies;
+import org.springframework.data.rest.core.mapping.ResourceType;
 import org.springframework.data.rest.core.support.EntityLookup;
 import org.springframework.hateoas.LinkRelation;
 import org.springframework.hateoas.MediaTypes;
@@ -35,6 +37,7 @@ import org.springframework.hateoas.server.LinkRelationProvider;
 import org.springframework.hateoas.server.core.AnnotationLinkRelationProvider;
 import org.springframework.hateoas.server.core.DelegatingLinkRelationProvider;
 import org.springframework.hateoas.server.core.EvoInflectorLinkRelationProvider;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
@@ -76,6 +79,7 @@ public class RepositoryRestConfiguration {
 
 	private final ExposureConfiguration exposureConfiguration;
 	private final EnumTranslationConfiguration enumTranslationConfiguration;
+	private final CustomHttpMethods customHttpMethods = new CustomHttpMethods();
 
 	private LinkRelationProvider linkRelationProvider;
 	private boolean enableEnumTranslation = false;
@@ -745,5 +749,34 @@ public class RepositoryRestConfiguration {
 
 	public ExposureConfiguration getExposureConfiguration() {
 		return this.exposureConfiguration;
+	}
+
+	/**
+	 * Returns the {@link CustomHttpMethods} carrying the custom {@link HttpMethod}s registered for individual
+	 * {@link ResourceType}s.
+	 *
+	 * @return will never be {@literal null}.
+	 * @since 5.1
+	 */
+	public CustomHttpMethods getCustomHttpMethods() {
+		return this.customHttpMethods;
+	}
+
+	/**
+	 * Registers the given {@link HttpMethod} as supported for the given {@link ResourceType}s. If no {@link ResourceType}
+	 * is given the method is registered for all of them. Registering a method this way causes it to be advertised via the
+	 * {@code OPTIONS} {@code Allow} header and to pass the method support check, but a handler still needs to be provided
+	 * to actually serve requests using that method.
+	 *
+	 * @param method must not be {@literal null}.
+	 * @param resourceTypes must not be {@literal null}.
+	 * @return the current instance.
+	 * @since 5.1
+	 */
+	public RepositoryRestConfiguration registerHttpMethod(HttpMethod method, ResourceType... resourceTypes) {
+
+		this.customHttpMethods.register(method, resourceTypes);
+
+		return this;
 	}
 }

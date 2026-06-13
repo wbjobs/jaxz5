@@ -32,6 +32,7 @@ import org.springframework.data.rest.core.config.RepositoryRestConfiguration;
 import org.springframework.data.rest.core.mapping.PersistentEntitiesResourceMappings;
 import org.springframework.data.rest.core.mapping.ResourceMappings;
 import org.springframework.data.rest.core.mapping.ResourceMetadata;
+import org.springframework.data.rest.webmvc.config.HttpMethodHandlerRegistry;
 import org.springframework.data.rest.webmvc.support.RepositoryEntityLinks;
 
 /**
@@ -66,7 +67,7 @@ class RepositoryEntityControllerTest {
 
 		RootResourceInformation information = new RootResourceInformation(metadata, entity, invoker);
 		RepositoryEntityController repositoryEntityController = new RepositoryEntityController(
-				restConfiguration, repositoryEntityLinks, httpHeadersPreparer);
+				restConfiguration, repositoryEntityLinks, httpHeadersPreparer, new HttpMethodHandlerRegistry());
 
 		assertThatExceptionOfType(ResourceNotFoundException.class) //
 				.isThrownBy(() -> repositoryEntityController.getItemResource(information, "1", null, null));

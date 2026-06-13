@@ -85,6 +85,14 @@ class RepositoryRestConfigurerDelegate implements RepositoryRestConfigurer {
 	}
 
 	@Override
+	public void configureHttpMethodHandlers(HttpMethodHandlerRegistry registry) {
+
+		for (RepositoryRestConfigurer configurer : delegates) {
+			configurer.configureHttpMethodHandlers(registry);
+		}
+	}
+
+	@Override
 	public void configureJacksonObjectMapper(
 			MapperBuilder<? extends tools.jackson.databind.ObjectMapper, ? extends MapperBuilder<?, ?>> mapperBuilder) {
 

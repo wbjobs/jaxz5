@@ -18,6 +18,7 @@ package org.springframework.data.rest.webmvc;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 
+import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -48,6 +49,7 @@ import org.springframework.web.filter.ServerHttpObservationFilter;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.condition.PathPatternsRequestCondition;
 import org.springframework.web.servlet.mvc.condition.ProducesRequestCondition;
+import org.springframework.web.servlet.mvc.condition.RequestCondition;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import org.springframework.web.util.pattern.PathPatternParser;
@@ -212,6 +214,19 @@ public class RepositoryRestHandlerMapping extends BasePathAwareHandlerMapping {
 				.flatMap(it -> corsConfigurationAccessor.findCorsConfiguration(repositoryLookupPath))
 				.map(it -> it.combine(corsConfiguration))//
 				.orElse(corsConfiguration);
+	}
+
+	/**
+	 * Attaches a {@link CustomHttpMethodsRequestCondition} to dispatcher methods marked with
+	 * {@link CustomHttpMethodMapping} so that they only match requests using a registered custom {@link HttpMethod} and
+	 * never compete with the built-in handler methods.
+	 */
+	@Override
+	protected @Nullable RequestCondition<?> getCustomMethodCondition(Method method) {
+
+		return AnnotatedElementUtils.hasAnnotation(method, CustomHttpMethodMapping.class)
+				? new CustomHttpMethodsRequestCondition(configuration.getCustomHttpMethods())
+				: super.getCustomMethodCondition(method);
 	}
 
 	/**

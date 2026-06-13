@@ -17,6 +17,8 @@ package org.springframework.data.rest.webmvc;
 
 import static org.springframework.http.HttpMethod.*;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 import java.io.Serializable;
 import java.util.Arrays;
 import java.util.List;
@@ -44,6 +46,7 @@ import org.springframework.data.rest.core.mapping.ResourceMetadata;
 import org.springframework.data.rest.core.mapping.ResourceType;
 import org.springframework.data.rest.core.mapping.SearchResourceMappings;
 import org.springframework.data.rest.core.mapping.SupportedHttpMethods;
+import org.springframework.data.rest.webmvc.config.HttpMethodHandlerRegistry;
 import org.springframework.data.rest.webmvc.support.BackendId;
 import org.springframework.data.rest.webmvc.support.DefaultedPageable;
 import org.springframework.data.rest.webmvc.support.ETag;
@@ -91,6 +94,7 @@ class RepositoryEntityController
 	private final RepositoryRestConfiguration config;
 	private final HttpHeadersPreparer headersPreparer;
 	private final ResourceStatus resourceStatus;
+	private final HttpMethodHandlerRegistry httpMethodHandlerRegistry;
 
 	private @Nullable ApplicationEventPublisher publisher;
 
@@ -105,12 +109,13 @@ class RepositoryEntityController
 	 */
 	@Autowired
 	public RepositoryEntityController(RepositoryRestConfiguration config, RepositoryEntityLinks entityLinks,
-			HttpHeadersPreparer headersPreparer) {
+			HttpHeadersPreparer headersPreparer, HttpMethodHandlerRegistry httpMethodHandlerRegistry) {
 
 		this.entityLinks = entityLinks;
 		this.config = config;
 		this.headersPreparer = headersPreparer;
 		this.resourceStatus = ResourceStatus.of(headersPreparer);
+		this.httpMethodHandlerRegistry = httpMethodHandlerRegistry;
 	}
 
 	@Override
@@ -431,6 +436,66 @@ class RepositoryEntityController
 					: new ResponseEntity<Object>(HttpStatus.NO_CONTENT);
 
 		}).orElseThrow(() -> new ResourceNotFoundException());
+	}
+
+	/**
+	 * Dispatches a request using a custom {@link HttpMethod} against a collection resource
+	 * (<code>{custom} /{repository}</code>) to the {@link HttpMethodHandler} registered for that method. Matched only for
+	 * verbs registered as custom methods, so the built-in handler methods are never affected.
+	 *
+	 * @param resourceInformation
+	 * @param httpMethod
+	 * @param assembler
+	 * @param request
+	 * @return
+	 * @throws Exception
+	 * @since 5.1
+	 */
+	@CustomHttpMethodMapping
+	@RequestMapping(value = BASE_MAPPING)
+	public ResponseEntity<?> handleCustomMethodForCollectionResource(RootResourceInformation resourceInformation,
+			HttpMethod httpMethod, PersistentEntityResourceAssembler assembler, HttpServletRequest request)
+			throws Exception {
+
+		resourceInformation.verifySupportedMethod(httpMethod, ResourceType.COLLECTION);
+
+		HttpMethodHandler handler = httpMethodHandlerRegistry.getHandler(httpMethod, ResourceType.COLLECTION)
+				.orElseThrow(() -> new HttpRequestMethodNotSupportedException(httpMethod.name()));
+
+		return handler.handle(
+				HttpMethodHandlerContext.forCollection(resourceInformation, httpMethod, request, assembler));
+	}
+
+	/**
+	 * Dispatches a request using a custom {@link HttpMethod} against an item resource
+	 * (<code>{custom} /{repository}/{id}</code>) to the {@link HttpMethodHandler} registered for that method. The domain
+	 * object is resolved lazily; the handler decides how to react to its absence. Matched only for verbs registered as
+	 * custom methods, so the built-in handler methods are never affected.
+	 *
+	 * @param resourceInformation
+	 * @param id
+	 * @param httpMethod
+	 * @param assembler
+	 * @param request
+	 * @return
+	 * @throws Exception
+	 * @since 5.1
+	 */
+	@CustomHttpMethodMapping
+	@RequestMapping(value = BASE_MAPPING + "/{id}")
+	public ResponseEntity<?> handleCustomMethodForItemResource(RootResourceInformation resourceInformation,
+			@BackendId Serializable id, HttpMethod httpMethod, PersistentEntityResourceAssembler assembler,
+			HttpServletRequest request) throws Exception {
+
+		resourceInformation.verifySupportedMethod(httpMethod, ResourceType.ITEM);
+
+		HttpMethodHandler handler = httpMethodHandlerRegistry.getHandler(httpMethod, ResourceType.ITEM)
+				.orElseThrow(() -> new HttpRequestMethodNotSupportedException(httpMethod.name()));
+
+		RepositoryInvoker invoker = resourceInformation.getRequiredInvoker();
+
+		return handler.handle(HttpMethodHandlerContext.forItem(resourceInformation, httpMethod, id,
+				() -> invoker.invokeFindById(id), request, assembler));
 	}
 
 	/**

@@ -161,4 +161,15 @@ public class RepositoryResourceMappings extends PersistentEntitiesResourceMappin
 	ExposureConfiguration getExposureConfiguration() {
 		return configuration.getExposureConfiguration();
 	}
+
+	/**
+	 * Returns the {@link CustomHttpMethods} registered via configuration.
+	 *
+	 * @return will never be {@literal null}.
+	 * @since 5.1
+	 * @see RepositoryRestConfiguration#getCustomHttpMethods()
+	 */
+	CustomHttpMethods getCustomHttpMethods() {
+		return configuration.getCustomHttpMethods();
+	}
 }

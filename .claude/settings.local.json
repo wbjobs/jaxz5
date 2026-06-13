@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./mvnw -q -pl spring-data-rest-core,spring-data-rest-webmvc -am compile)",
+      "Bash(export JAVA_HOME=\"D:/developSoftWare/IntelliJ IDEA 2023.2.4/jbr\")",
+      "Bash(export PATH=\"$JAVA_HOME/bin:$PATH\")",
+      "Bash(java -version)",
+      "Read(//c/Users/61910/.m2/wrapper/dists/**)",
+      "Read(//c/Users/61910/.m2/wrapper/dists/apache-maven-3.9.16-bin/5grr65jo27hi51sujmtcldfovl/**)",
+      "Bash(ls \"C:/Users/61910/.m2/wrapper/dists/apache-maven-3.9.6-bin/\"*/)",
+      "Bash(MVN=\"C:/Users/61910/.m2/wrapper/dists/apache-maven-3.9.6-bin/439sdfsg2nbdob9ciift5h5nse/apache-maven-3.9.6/bin/mvn\")",
+      "Bash(\"$JAVA_HOME/bin/java\" -version)",
+      "Bash(\"$MVN\" -q -pl spring-data-rest-core,spring-data-rest-webmvc -am compile)",
+      "Bash(\"$MVN\" -pl spring-data-rest-core,spring-data-rest-webmvc -am test -Dtest='CustomHttpMethodsUnitTests,CustomMethodsSupportedHttpMethodsUnitTests,CustomHttpMethodsRequestConditionUnitTests')",
+      "Bash(\"$MVN\" -pl spring-data-rest-tests/spring-data-rest-tests-jpa -am test -Dtest='*CustomHttpMethod*' -DfailIfNoTests=false)",
+      "Bash(\"$MVN\" -P it -pl :spring-data-rest-tests-jpa -am test -Dtest='*CustomHttpMethod*' -DfailIfNoTests=false)",
+      "Bash(\"$MVN\" -P it -pl :spring-data-rest-tests-jpa -am test -Dtest='*CustomHttpMethod*' -Dsurefire.failIfNoSpecifiedTests=false -rf :spring-data-rest-tests-core)",
+      "Bash(\"$MVN\" -P it -pl :spring-data-rest-tests-jpa -am test -Dtest='*CustomHttpMethod*' -Dsurefire.failIfNoSpecifiedTests=false)",
+      "Bash(\"$MVN\" -pl spring-data-rest-core,spring-data-rest-webmvc -am test)"
+    ]
+  }
+}

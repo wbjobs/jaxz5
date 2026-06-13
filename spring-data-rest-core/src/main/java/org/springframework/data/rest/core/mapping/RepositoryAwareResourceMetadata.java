@@ -65,8 +65,10 @@ class RepositoryAwareResourceMetadata implements ResourceMetadata {
 
 		CrudMethodsSupportedHttpMethods httpMethods = new CrudMethodsSupportedHttpMethods(
 				repositoryMetadata.getCrudMethods(), provider.exposeMethodsByDefault());
-		this.crudMethodsSupportedHttpMethods = new ConfigurationApplyingSupportedHttpMethodsAdapter(
+		ConfigurationApplyingSupportedHttpMethodsAdapter configured = new ConfigurationApplyingSupportedHttpMethodsAdapter(
 				provider.getExposureConfiguration(), this, httpMethods);
+		this.crudMethodsSupportedHttpMethods = new CustomMethodsSupportedHttpMethods(configured,
+				provider.getCustomHttpMethods());
 	}
 
 	/**

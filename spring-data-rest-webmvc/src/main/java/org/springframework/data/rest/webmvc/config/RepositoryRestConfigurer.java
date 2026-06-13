@@ -123,6 +123,17 @@ public interface RepositoryRestConfigurer {
 	default void configureHttpMessageConverters(List<HttpMessageConverter<?>> messageConverters) {}
 
 	/**
+	 * Configure the {@link HttpMethodHandlerRegistry} to register handlers for custom HTTP methods (e.g.
+	 * {@code LOCK}/{@code UNLOCK} or {@code MOVE}/{@code COPY}). Registering a handler also declares its method in
+	 * {@link org.springframework.data.rest.core.mapping.SupportedHttpMethods} so it appears in the {@code OPTIONS}
+	 * {@code Allow} header.
+	 *
+	 * @param registry the registry to add handlers to.
+	 * @since 5.1
+	 */
+	default void configureHttpMethodHandlers(HttpMethodHandlerRegistry registry) {}
+
+	/**
 	 * Configure the Jackson {@link MapperBuilder} directly.
 	 *
 	 * @param mapperBuilder the mapper builder to configure.

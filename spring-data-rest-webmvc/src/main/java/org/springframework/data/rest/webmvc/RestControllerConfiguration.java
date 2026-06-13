@@ -22,6 +22,7 @@ import org.springframework.data.repository.support.RepositoryInvokerFactory;
 import org.springframework.data.rest.core.config.RepositoryRestConfiguration;
 import org.springframework.data.rest.core.mapping.RepositoryResourceMappings;
 import org.springframework.data.rest.webmvc.alps.AlpsController;
+import org.springframework.data.rest.webmvc.config.HttpMethodHandlerRegistry;
 import org.springframework.data.rest.webmvc.json.JsonSchema;
 import org.springframework.data.rest.webmvc.json.PersistentEntityToJsonSchemaConverter;
 import org.springframework.data.rest.webmvc.support.RepositoryEntityLinks;
@@ -71,8 +72,9 @@ public class RestControllerConfiguration {
 	 * @return never {@literal null}.
 	 */
 	@Bean
-	RepositoryEntityController repositoryEntityController(HttpHeadersPreparer headersPreparer) {
-		return new RepositoryEntityController(restConfiguration, entityLinks, headersPreparer);
+	RepositoryEntityController repositoryEntityController(HttpHeadersPreparer headersPreparer,
+			HttpMethodHandlerRegistry httpMethodHandlerRegistry) {
+		return new RepositoryEntityController(restConfiguration, entityLinks, headersPreparer, httpMethodHandlerRegistry);
 	}
 
 	/**
