@@ -591,6 +591,95 @@ public class JpaWebTests extends CommonWebTests {
 						.hasStatus(HttpStatus.PRECONDITION_FAILED);
 	}
 
+	@Test
+	void putWithMatchingIfMatchHeaderSucceeds() throws Exception {
+
+		Link receiptLink = client.discoverUnique("receipts");
+
+		Receipt receipt = new Receipt();
+		receipt.setAmount(new BigDecimal(30));
+		receipt.setSaleItem("Springy Nachos");
+
+		MockHttpServletResponse createdReceipt = postAndGet(receiptLink, mapper.writeValueAsString(receipt),
+				MediaType.APPLICATION_JSON);
+		Link selfLink = client.assertHasLinkWithRel(IanaLinkRelations.SELF, createdReceipt);
+		String etag = createdReceipt.getHeader("ETag");
+
+		Receipt updated = new Receipt();
+		updated.setAmount(new BigDecimal(40));
+		updated.setSaleItem("Springy Quesadillas");
+
+		assertThat(mvc.perform(put(selfLink.getHref()).content(mapper.writeValueAsString(updated))
+				.contentType(MediaType.APPLICATION_JSON).header(IF_MATCH, etag))).hasStatusOk();
+	}
+
+	@Test
+	void putWithStaleIfMatchHeaderReturns412() throws Exception {
+
+		Link receiptLink = client.discoverUnique("receipts");
+
+		Receipt receipt = new Receipt();
+		receipt.setAmount(new BigDecimal(30));
+		receipt.setSaleItem("Springy Nachos");
+
+		MockHttpServletResponse createdReceipt = postAndGet(receiptLink, mapper.writeValueAsString(receipt),
+				MediaType.APPLICATION_JSON);
+		Link selfLink = client.assertHasLinkWithRel(IanaLinkRelations.SELF, createdReceipt);
+		String originalEtag = createdReceipt.getHeader("ETag");
+
+		// Update via PATCH to change the version
+		assertThat(mvc.perform(patch(selfLink.getHref()).content("{ \"saleItem\" : \"Springy Tacos\" }")
+				.contentType(MediaType.APPLICATION_JSON).header(IF_MATCH, originalEtag))).hasStatusOk();
+
+		// PUT with the stale ETag should fail
+		Receipt updated = new Receipt();
+		updated.setAmount(new BigDecimal(40));
+		updated.setSaleItem("Springy Quesadillas");
+
+		assertThat(mvc.perform(put(selfLink.getHref()).content(mapper.writeValueAsString(updated))
+				.contentType(MediaType.APPLICATION_JSON).header(IF_MATCH, originalEtag)))
+						.hasStatus(HttpStatus.PRECONDITION_FAILED);
+	}
+
+	@Test
+	void deleteWithMatchingIfMatchHeaderSucceeds() throws Exception {
+
+		Link receiptLink = client.discoverUnique("receipts");
+
+		Receipt receipt = new Receipt();
+		receipt.setAmount(new BigDecimal(25));
+		receipt.setSaleItem("Springy Salsa");
+
+		MockHttpServletResponse createdReceipt = postAndGet(receiptLink, mapper.writeValueAsString(receipt),
+				MediaType.APPLICATION_JSON);
+		Link selfLink = client.assertHasLinkWithRel(IanaLinkRelations.SELF, createdReceipt);
+		String etag = createdReceipt.getHeader("ETag");
+
+		assertThat(mvc.perform(delete(selfLink.getHref()).header(IF_MATCH, etag))).hasStatusOk();
+	}
+
+	@Test
+	void deleteWithStaleIfMatchHeaderReturns412() throws Exception {
+
+		Link receiptLink = client.discoverUnique("receipts");
+
+		Receipt receipt = new Receipt();
+		receipt.setAmount(new BigDecimal(25));
+		receipt.setSaleItem("Springy Salsa");
+
+		MockHttpServletResponse createdReceipt = postAndGet(receiptLink, mapper.writeValueAsString(receipt),
+				MediaType.APPLICATION_JSON);
+		Link selfLink = client.assertHasLinkWithRel(IanaLinkRelations.SELF, createdReceipt);
+		String originalEtag = createdReceipt.getHeader("ETag");
+
+		// Delete with wrong ETag should fail with 412
+		assertThat(mvc.perform(delete(selfLink.getHref()).header(IF_MATCH, "\"falseETag\"")))
+				.hasStatus(HttpStatus.PRECONDITION_FAILED);
+
+		// Entity should still exist - delete with correct ETag should succeed
+		assertThat(mvc.perform(delete(selfLink.getHref()).header(IF_MATCH, originalEtag))).hasStatusOk();
+	}
+
 	@Test // DATAREST-423
 	void invokesCustomControllerAndBindsDomainObjectCorrectly() throws Exception {
 

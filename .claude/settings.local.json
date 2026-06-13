@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls -la mvnw* pom.xml build.gradle*)",
+      "Bash(./mvnw test-compile:*)",
+      "Bash(java:*)"
+    ]
+  }
+}

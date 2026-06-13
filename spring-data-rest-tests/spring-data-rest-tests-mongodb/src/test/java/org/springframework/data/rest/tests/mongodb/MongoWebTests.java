@@ -220,6 +220,99 @@ class MongoWebTests extends CommonWebTests {
 				.andExpect(status().isPreconditionFailed());
 	}
 
+	@Test
+	void putWithMatchingIfMatchHeaderSucceeds() throws Exception {
+
+		Link receiptLink = client.discoverUnique("receipts");
+
+		Receipt receipt = new Receipt();
+		receipt.amount = new BigDecimal(30);
+		receipt.saleItem = "Springy Nachos";
+
+		MockHttpServletResponse createdReceipt = postAndGet(receiptLink, mapper.writeValueAsString(receipt),
+				MediaType.APPLICATION_JSON);
+		Link selfLink = client.assertHasLinkWithRel(IanaLinkRelations.SELF, createdReceipt);
+		String etag = createdReceipt.getHeader("ETag");
+
+		Receipt updated = new Receipt();
+		updated.amount = new BigDecimal(40);
+		updated.saleItem = "Springy Quesadillas";
+
+		mockMvc.perform(put(selfLink.getHref()).content(mapper.writeValueAsString(updated))
+				.contentType(MediaType.APPLICATION_JSON).header(IF_MATCH, etag))
+				.andExpect(status().is2xxSuccessful());
+	}
+
+	@Test
+	void putWithStaleIfMatchHeaderReturns412() throws Exception {
+
+		Link receiptLink = client.discoverUnique("receipts");
+
+		Receipt receipt = new Receipt();
+		receipt.amount = new BigDecimal(30);
+		receipt.saleItem = "Springy Nachos";
+
+		MockHttpServletResponse createdReceipt = postAndGet(receiptLink, mapper.writeValueAsString(receipt),
+				MediaType.APPLICATION_JSON);
+		Link selfLink = client.assertHasLinkWithRel(IanaLinkRelations.SELF, createdReceipt);
+		String originalEtag = createdReceipt.getHeader("ETag");
+
+		// Update via PATCH to change the version
+		mockMvc.perform(patch(selfLink.getHref()).content("{ \"saleItem\" : \"Springy Tacos\" }")
+				.contentType(MediaType.APPLICATION_JSON).header(IF_MATCH, originalEtag))
+				.andExpect(status().is2xxSuccessful());
+
+		// PUT with the stale ETag should fail
+		Receipt updated = new Receipt();
+		updated.amount = new BigDecimal(40);
+		updated.saleItem = "Springy Quesadillas";
+
+		mockMvc.perform(put(selfLink.getHref()).content(mapper.writeValueAsString(updated))
+				.contentType(MediaType.APPLICATION_JSON).header(IF_MATCH, originalEtag))
+				.andExpect(status().isPreconditionFailed());
+	}
+
+	@Test
+	void deleteWithMatchingIfMatchHeaderSucceeds() throws Exception {
+
+		Link receiptLink = client.discoverUnique("receipts");
+
+		Receipt receipt = new Receipt();
+		receipt.amount = new BigDecimal(25);
+		receipt.saleItem = "Springy Salsa";
+
+		MockHttpServletResponse createdReceipt = postAndGet(receiptLink, mapper.writeValueAsString(receipt),
+				MediaType.APPLICATION_JSON);
+		Link selfLink = client.assertHasLinkWithRel(IanaLinkRelations.SELF, createdReceipt);
+		String etag = createdReceipt.getHeader("ETag");
+
+		mockMvc.perform(delete(selfLink.getHref()).header(IF_MATCH, etag))
+				.andExpect(status().is2xxSuccessful());
+	}
+
+	@Test
+	void deleteWithStaleIfMatchHeaderReturns412() throws Exception {
+
+		Link receiptLink = client.discoverUnique("receipts");
+
+		Receipt receipt = new Receipt();
+		receipt.amount = new BigDecimal(25);
+		receipt.saleItem = "Springy Salsa";
+
+		MockHttpServletResponse createdReceipt = postAndGet(receiptLink, mapper.writeValueAsString(receipt),
+				MediaType.APPLICATION_JSON);
+		Link selfLink = client.assertHasLinkWithRel(IanaLinkRelations.SELF, createdReceipt);
+		String originalEtag = createdReceipt.getHeader("ETag");
+
+		// Delete with wrong ETag should fail with 412
+		mockMvc.perform(delete(selfLink.getHref()).header(IF_MATCH, "\"falseETag\""))
+				.andExpect(status().isPreconditionFailed());
+
+		// Entity should still exist - delete with correct ETag should succeed
+		mockMvc.perform(delete(selfLink.getHref()).header(IF_MATCH, originalEtag))
+				.andExpect(status().is2xxSuccessful());
+	}
+
 	@Test // DATAREST-471
 	void auditableResourceHasLastModifiedHeaderSet() throws Exception {
 
