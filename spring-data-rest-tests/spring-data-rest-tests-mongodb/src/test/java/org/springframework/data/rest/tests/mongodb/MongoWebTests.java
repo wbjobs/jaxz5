@@ -353,15 +353,15 @@ class MongoWebTests extends CommonWebTests {
 	}
 
 	@Test // DATAREST-835
-	void doesNotAddETagHeaderForCollectionQueryResource() throws Exception {
+	void addsETagHeaderForCollectionQueryResource() throws Exception {
 
 		Link link = client.discoverUnique("profiles", "search", "findByType");
 
 		Profile profile = repository.findAll().iterator().next();
 
 		mockMvc.perform(get(link.expand(profile.getType()).getHref()))//
-				.andExpect(header().string(ETAG, is(nullValue())))//
-				.andExpect(header().string(LAST_MODIFIED, is(nullValue())));
+				.andExpect(header().string(ETAG, is(notNullValue())))//
+				.andExpect(header().string(LAST_MODIFIED, is(notNullValue())));
 	}
 
 	@Test // DATAREST-1458

@@ -95,7 +95,8 @@ class RepositoryRestHandlerMappingUnitTests {
 		mockRequest = new MockHttpServletRequest();
 
 		listEntitiesMethod = RepositoryEntityController.class.getMethod("getCollectionResource",
-				RootResourceInformation.class, DefaultedPageable.class, Sort.class, RepresentationModelAssemblers.class);
+				RootResourceInformation.class, DefaultedPageable.class, Sort.class, RepresentationModelAssemblers.class,
+				HttpHeaders.class);
 		rootHandlerMethod = RepositoryController.class.getMethod("listRepositories");
 	}
 

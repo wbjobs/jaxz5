@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//Users/greg/Projects/**)",
+      "Read(//Users/user/Projects/**)",
+      "Read(//e//**)",
+      "Bash(python3 -c \":*)",
+      "Bash(python3:*)",
+      "Bash(cd /tmp)",
+      "Bash(printf '%s\\\\n' \"# Implementation Plan: ETag and Last-Modified for Collections\" \"\" \"## Overview\" \"\" \"Add ETag and Last-Modified headers to collection endpoints with 304 support.\")",
+      "Bash(mvn compile:*)",
+      "Bash(java -version)",
+      "Bash(where java:*)"
+    ]
+  }
+}

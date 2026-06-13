@@ -146,7 +146,7 @@ class RepositoryEntityController
 	 */
 	@RequestMapping(value = BASE_MAPPING, method = RequestMethod.HEAD)
 	public ResponseEntity<?> headCollectionResource(RootResourceInformation resourceInformation,
-			DefaultedPageable pageable) throws HttpRequestMethodNotSupportedException {
+			DefaultedPageable pageable, @RequestHeader HttpHeaders headers) throws HttpRequestMethodNotSupportedException {
 
 		resourceInformation.verifySupportedMethod(HttpMethod.HEAD, ResourceType.COLLECTION);
 
@@ -156,13 +156,17 @@ class RepositoryEntityController
 			throw new ResourceNotFoundException();
 		}
 
+		Iterable<?> results = invoker.invokeFindAll(pageable.getPageable());
+
 		Links links = Links.of(ControllerUtils.getDefaultSelfLink()) //
 				.and(getCollectionResourceLinks(resourceInformation, pageable));
 
-		HttpHeaders headers = new HttpHeaders();
-		headers.add(LINK_HEADER, links.toString());
+		HttpHeaders responseHeaders = new HttpHeaders();
+		responseHeaders.add(LINK_HEADER, links.toString());
 
-		return new ResponseEntity<Object>(headers, HttpStatus.NO_CONTENT);
+		return resourceStatus.getCollectionStatusAndHeaders(headers, results,
+				resourceInformation.getPersistentEntity(), pageable.getPageable()) //
+				.toResponseEntity(null, responseHeaders);
 	}
 
 	/**
@@ -178,24 +182,13 @@ class RepositoryEntityController
 	 */
 	@ResponseBody
 	@RequestMapping(value = BASE_MAPPING, method = RequestMethod.GET)
-	public CollectionModel<?> getCollectionResource(@QuerydslPredicate RootResourceInformation resourceInformation,
-			DefaultedPageable pageable, Sort sort, RepresentationModelAssemblers assemblers)
+	public ResponseEntity<CollectionModel<?>> getCollectionResource(
+			@QuerydslPredicate RootResourceInformation resourceInformation,
+			DefaultedPageable pageable, Sort sort, RepresentationModelAssemblers assemblers,
+			@RequestHeader HttpHeaders headers)
 			throws ResourceNotFoundException, HttpRequestMethodNotSupportedException {
 
-		resourceInformation.verifySupportedMethod(HttpMethod.GET, ResourceType.COLLECTION);
-
-		RepositoryInvoker invoker = resourceInformation.getInvoker();
-
-		if (null == invoker) {
-			throw new ResourceNotFoundException();
-		}
-
-		Iterable<?> results = invoker.invokeFindAll(pageable.getPageable());
-		ResourceMetadata metadata = resourceInformation.getResourceMetadata();
-
-		return assemblers.toCollectionModel(results, metadata.getDomainType()) // ,
-																				// ControllerUtils.getDefaultSelfLink())
-				.add(getCollectionResourceLinks(resourceInformation, pageable));
+		return getCollectionResourceInternal(resourceInformation, pageable, assemblers, headers);
 	}
 
 	private Links getCollectionResourceLinks(RootResourceInformation resourceInformation, DefaultedPageable pageable) {
@@ -212,15 +205,45 @@ class RepositoryEntityController
 				: links;
 	}
 
+	private ResponseEntity<CollectionModel<?>> getCollectionResourceInternal(
+			RootResourceInformation resourceInformation, DefaultedPageable pageable,
+			RepresentationModelAssemblers assemblers, HttpHeaders requestHeaders) {
+
+		resourceInformation.verifySupportedMethod(HttpMethod.GET, ResourceType.COLLECTION);
+
+		RepositoryInvoker invoker = resourceInformation.getInvoker();
+
+		if (null == invoker) {
+			throw new ResourceNotFoundException();
+		}
+
+		Iterable<?> results = invoker.invokeFindAll(pageable.getPageable());
+		ResourceMetadata metadata = resourceInformation.getResourceMetadata();
+
+		CollectionModel<?> model = assemblers.toCollectionModel(results, metadata.getDomainType()) //
+				.add(getCollectionResourceLinks(resourceInformation, pageable));
+
+		return resourceStatus.getCollectionStatusAndHeaders(requestHeaders, results,
+				resourceInformation.getPersistentEntity(), pageable.getPageable()) //
+				.toResponseEntity(model, null);
+	}
+
 	@ResponseBody
 	@RequestMapping(value = BASE_MAPPING, method = RequestMethod.GET,
 			produces = { "application/x-spring-data-compact+json", "text/uri-list" })
-	public CollectionModel<?> getCollectionResourceCompact(
+	public ResponseEntity<CollectionModel<?>> getCollectionResourceCompact(
 			@QuerydslPredicate RootResourceInformation resourceinformation,
-			DefaultedPageable pageable, Sort sort, RepresentationModelAssemblers assemblers)
+			DefaultedPageable pageable, Sort sort, RepresentationModelAssemblers assemblers,
+			@RequestHeader HttpHeaders headers)
 			throws ResourceNotFoundException, HttpRequestMethodNotSupportedException {
 
-		CollectionModel<?> resources = getCollectionResource(resourceinformation, pageable, sort, assemblers);
+		ResponseEntity<CollectionModel<?>> response = getCollectionResourceInternal(resourceinformation, pageable,
+				assemblers, headers);
+		CollectionModel<?> resources = response.getBody();
+
+		if (resources == null) {
+			return new ResponseEntity<>(response.getHeaders(), response.getStatusCode());
+		}
 
 		Links links = resources.getContent().stream() //
 				.map(PersistentEntityResource.class::cast) //
@@ -231,7 +254,9 @@ class RepositoryEntityController
 				? PagedModel.empty(((PagedModel<?>) resources).getMetadata()) //
 				: CollectionModel.empty();
 
-		return model.add(links);
+		model.add(links);
+
+		return new ResponseEntity<>(model, response.getHeaders(), response.getStatusCode());
 	}
 
 	/**

@@ -15,8 +15,12 @@
  */
 package org.springframework.data.rest.webmvc;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.Date;
+import java.util.HexFormat;
 import java.util.Optional;
 
 import org.springframework.core.convert.support.ConfigurableConversionService;
@@ -24,7 +28,10 @@ import org.springframework.core.convert.support.DefaultConversionService;
 import org.springframework.data.auditing.AuditableBeanWrapper;
 import org.springframework.data.auditing.AuditableBeanWrapperFactory;
 import org.springframework.data.convert.Jsr310Converters;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mapping.PersistentEntity;
+import org.springframework.data.mapping.PersistentPropertyAccessor;
 import org.springframework.data.rest.webmvc.support.ETag;
 import org.springframework.http.HttpHeaders;
 import org.springframework.util.Assert;
@@ -108,6 +115,132 @@ public class HttpHeadersPreparer {
 		return getLastModifiedInMilliseconds(source)//
 				.map(it -> it / 1000 * 1000 <= headers.getIfModifiedSince())//
 				.orElse(true);
+	}
+
+	/**
+	 * Returns the default headers to be returned for the given collection of entities. Will set {@link ETag}
+	 * and {@code Last-Modified} headers if applicable. The ETag is computed from the pagination parameters
+	 * combined with entity identifiers and version information, so that different pages produce different ETags.
+	 *
+	 * @param results must not be {@literal null}.
+	 * @param entity must not be {@literal null}.
+	 * @param pageable must not be {@literal null}.
+	 * @return
+	 */
+	public HttpHeaders prepareHeadersForCollection(Iterable<?> results, PersistentEntity<?, ?> entity,
+			Pageable pageable) {
+
+		Assert.notNull(results, "Results must not be null");
+		Assert.notNull(entity, "PersistentEntity must not be null");
+		Assert.notNull(pageable, "Pageable must not be null");
+
+		HttpHeaders headers = new HttpHeaders();
+
+		computeCollectionETag(results, entity, pageable).ifPresent(headers::setETag);
+		computeCollectionLastModified(results).ifPresent(headers::setLastModified);
+
+		return headers;
+	}
+
+	/**
+	 * Returns whether the given collection is still valid in the context of the given {@link HttpHeaders}'
+	 * {@code If-Modified-Since} requirement.
+	 *
+	 * @param results must not be {@literal null}.
+	 * @param headers must not be {@literal null}.
+	 * @return
+	 */
+	public boolean isCollectionStillValid(Iterable<?> results, HttpHeaders headers) {
+
+		Assert.notNull(results, "Results must not be null");
+		Assert.notNull(headers, "HttpHeaders must not be null");
+
+		if (headers.getIfModifiedSince() == -1) {
+			return false;
+		}
+
+		return computeCollectionLastModified(results)//
+				.map(it -> it / 1000 * 1000 <= headers.getIfModifiedSince())//
+				.orElse(true);
+	}
+
+	/**
+	 * Computes a collection ETag by hashing pagination parameters combined with entity identifiers
+	 * and version information.
+	 */
+	private Optional<String> computeCollectionETag(Iterable<?> results, PersistentEntity<?, ?> entity,
+			Pageable pageable) {
+
+		var fingerprint = new StringBuilder();
+
+		// Pagination part
+		if (pageable.isPaged()) {
+			fingerprint.append("page=").append(pageable.getPageNumber());
+			fingerprint.append(";size=").append(pageable.getPageSize());
+		} else {
+			fingerprint.append("unpaged");
+		}
+
+		Sort sort = pageable.getSort();
+		if (sort.isSorted()) {
+			fingerprint.append(";sort=").append(sort);
+		}
+
+		fingerprint.append('|');
+
+		// Entity part
+		boolean hasItems = false;
+		for (Object item : results) {
+
+			hasItems = true;
+
+			Object id = entity.getIdentifierAccessor(item).getIdentifier();
+			fingerprint.append(id);
+
+			if (entity.getVersionProperty() != null) {
+				PersistentPropertyAccessor<?> accessor = entity.getPropertyAccessor(item);
+				Object version = accessor.getProperty(entity.getVersionProperty());
+				if (version != null) {
+					fingerprint.append(':').append(version);
+				}
+			}
+
+			fingerprint.append(',');
+		}
+
+		if (!hasItems) {
+			fingerprint.append("empty");
+		}
+
+		return Optional.of(sha256Hex(fingerprint.toString()));
+	}
+
+	/**
+	 * Computes the maximum {@code Last-Modified} timestamp across all items in the collection.
+	 */
+	private Optional<Long> computeCollectionLastModified(Iterable<?> results) {
+
+		long max = -1;
+
+		for (Object item : results) {
+			Optional<Long> lastModified = getLastModifiedInMilliseconds(item);
+			if (lastModified.isPresent() && lastModified.get() > max) {
+				max = lastModified.get();
+			}
+		}
+
+		return max == -1 ? Optional.empty() : Optional.of(max);
+	}
+
+	private static String sha256Hex(String input) {
+
+		try {
+			MessageDigest digest = MessageDigest.getInstance("SHA-256");
+			byte[] hash = digest.digest(input.getBytes(StandardCharsets.UTF_8));
+			return HexFormat.of().formatHex(hash);
+		} catch (NoSuchAlgorithmException e) {
+			throw new IllegalStateException("SHA-256 not available", e);
+		}
 	}
 
 	/**

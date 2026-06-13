@@ -18,6 +18,9 @@ package org.springframework.data.rest.webmvc;
 import java.util.List;
 import java.util.function.Supplier;
 
+import org.jspecify.annotations.Nullable;
+
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.mapping.PersistentEntity;
 import org.springframework.data.rest.webmvc.support.ETag;
 import org.springframework.hateoas.EntityModel;
@@ -82,6 +85,41 @@ class ResourceStatus {
 				: StatusAndHeaders.modified(responseHeaders);
 	}
 
+	/**
+	 * Returns the {@link StatusAndHeaders} calculated from the given {@link HttpHeaders} and collection of entities.
+	 * The ETag is compared against a computed collection ETag that includes pagination parameters.
+	 *
+	 * @param requestHeaders must not be {@literal null}.
+	 * @param results must not be {@literal null}.
+	 * @param entity must not be {@literal null}.
+	 * @param pageable must not be {@literal null}.
+	 * @return
+	 */
+	public StatusAndHeaders getCollectionStatusAndHeaders(HttpHeaders requestHeaders, Iterable<?> results,
+			PersistentEntity<?, ?> entity, Pageable pageable) {
+
+		Assert.notNull(requestHeaders, "Request headers must not be null");
+		Assert.notNull(results, "Results must not be null");
+		Assert.notNull(entity, "PersistentEntity must not be null");
+		Assert.notNull(pageable, "Pageable must not be null");
+
+		// Check ETag for If-None-Match
+
+		List<String> ifNoneMatch = requestHeaders.getIfNoneMatch();
+		ETag eTag = ifNoneMatch.isEmpty() ? ETag.NO_ETAG : ETag.from(ifNoneMatch.get(0));
+		HttpHeaders responseHeaders = preparer.prepareHeadersForCollection(results, entity, pageable);
+
+		// Compare request ETag with computed collection ETag
+		String computedETag = responseHeaders.getETag();
+		boolean etagMatches = computedETag != null && eTag.equals(ETag.from(computedETag));
+
+		// Check last modification for If-Modified-Since
+
+		return etagMatches || preparer.isCollectionStillValid(results, requestHeaders)
+				? StatusAndHeaders.notModified(responseHeaders)
+				: StatusAndHeaders.modified(responseHeaders);
+	}
+
 	public static class StatusAndHeaders {
 
 		private final HttpHeaders headers;
@@ -119,6 +157,27 @@ class ResourceStatus {
 			return modified //
 					? new ResponseEntity<EntityModel<?>>(supplier.get(), headers, HttpStatus.OK) //
 					: new ResponseEntity<EntityModel<?>>(headers, HttpStatus.NOT_MODIFIED);
+		}
+
+		/**
+		 * Creates a {@link ResponseEntity} based on the given body and existing headers, merging
+		 * the computed conditional-request headers.
+		 *
+		 * @param body the response body, may be {@literal null} for HEAD responses.
+		 * @param existingHeaders additional headers to merge, may be {@literal null}.
+		 * @return
+		 */
+		public <T> ResponseEntity<T> toResponseEntity(@Nullable T body, @Nullable HttpHeaders existingHeaders) {
+
+			HttpHeaders merged = new HttpHeaders();
+			if (existingHeaders != null) {
+				merged.putAll(existingHeaders);
+			}
+			merged.putAll(this.headers);
+
+			return modified //
+					? new ResponseEntity<>(body, merged, HttpStatus.OK) //
+					: new ResponseEntity<>(merged, HttpStatus.NOT_MODIFIED);
 		}
 	}
 }

@@ -25,6 +25,8 @@ import java.util.Optional;
 
 import org.springframework.core.MethodParameter;
 import org.springframework.data.core.TypeInformation;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mapping.PersistentEntity;
 import org.springframework.data.mapping.PersistentProperty;
@@ -204,7 +206,14 @@ class RepositorySearchController {
 		return source.map(it -> {
 
 			if (it instanceof Iterable<?> iterable) {
-				return ResponseEntity.ok(assemblers.toCollectionModel(iterable, domainType));
+
+				CollectionModel<?> model = assemblers.toCollectionModel(iterable, domainType);
+				PersistentEntity<?, ? extends PersistentProperty<?>> collectionEntity = information.getPersistentEntity();
+				Pageable pageable = (it instanceof Page<?> page) ? page.getPageable() : Pageable.unpaged();
+
+				return resourceStatus.getCollectionStatusAndHeaders(headers, iterable, collectionEntity, pageable) //
+						.toResponseEntity(model, null);
+
 			} else if (ClassUtils.isPrimitiveOrWrapper(it.getClass())) {
 				return ResponseEntity.ok(it);
 			}
@@ -237,7 +246,7 @@ class RepositorySearchController {
 	@ResponseBody
 	@RequestMapping(value = BASE_MAPPING + "/{search}", method = RequestMethod.GET, //
 			produces = { "application/x-spring-data-compact+json" })
-	public RepresentationModel<?> executeSearchCompact(RootResourceInformation resourceInformation,
+	public ResponseEntity<?> executeSearchCompact(RootResourceInformation resourceInformation,
 			@RequestHeader HttpHeaders headers, @RequestParam MultiValueMap<String, Object> parameters,
 			@PathVariable String repository, @PathVariable String search, DefaultedPageable pageable, Sort sort,
 			RepresentationModelAssemblers assemblers) {
@@ -248,6 +257,10 @@ class RepositorySearchController {
 		ResourceMetadata metadata = resourceInformation.getResourceMetadata();
 		ResponseEntity<?> entity = toModel(result, metadata.getDomainType(), headers, resourceInformation, assemblers);
 		Object resource = entity.getBody();
+
+		if (resource == null) {
+			return new ResponseEntity<>(entity.getHeaders(), entity.getStatusCode());
+		}
 
 		ArrayList<Link> links = new ArrayList<Link>();
 
@@ -263,7 +276,7 @@ class RepositorySearchController {
 			links.add(resourceInformation.resourceLink(res));
 		}
 
-		return CollectionModel.empty(links);
+		return new ResponseEntity<>(CollectionModel.empty(links), entity.getHeaders(), entity.getStatusCode());
 	}
 
 	/**

@@ -93,7 +93,7 @@ class RepositoryEntityControllerIntegrationTests extends AbstractControllerInteg
 		RootResourceInformation request = getResourceInformation(Address.class);
 
 		assertThatExceptionOfType(HttpRequestMethodNotSupportedException.class) //
-				.isThrownBy(() -> controller.getCollectionResource(request, null, null, null));
+				.isThrownBy(() -> controller.getCollectionResource(request, null, null, null, new HttpHeaders()));
 	}
 
 	@Test // DATAREST-217
@@ -122,7 +122,7 @@ class RepositoryEntityControllerIntegrationTests extends AbstractControllerInteg
 	@Test // DATAREST-330
 	void exposesHeadForCollectionResourceIfExported() throws Exception {
 		ResponseEntity<?> entity = controller.headCollectionResource(getResourceInformation(Person.class),
-				new DefaultedPageable(Pageable.unpaged(), false));
+				new DefaultedPageable(Pageable.unpaged(), false), new HttpHeaders());
 		assertThat(entity.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
 	}
 
@@ -133,7 +133,7 @@ class RepositoryEntityControllerIntegrationTests extends AbstractControllerInteg
 				.isThrownBy(() -> {
 
 					controller.headCollectionResource(getResourceInformation(CreditCard.class),
-							new DefaultedPageable(Pageable.unpaged(), false));
+							new DefaultedPageable(Pageable.unpaged(), false), new HttpHeaders());
 				});
 	}
 
