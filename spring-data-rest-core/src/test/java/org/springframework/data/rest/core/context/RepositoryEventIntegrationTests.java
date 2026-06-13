@@ -116,6 +116,20 @@ class RepositoryEventIntegrationTests {
 				.isThrownBy(() -> appCtx.publishEvent(new AfterDeleteEvent(person)));
 	}
 
+	@Test
+	void shouldDispatchBeforeRead() throws Exception {
+
+		assertThatExceptionOfType(EventHandlerInvokedException.class) //
+				.isThrownBy(() -> appCtx.publishEvent(new BeforeReadEvent(person)));
+	}
+
+	@Test
+	void shouldDispatchAfterRead() throws Exception {
+
+		assertThatExceptionOfType(EventHandlerInvokedException.class) //
+				.isThrownBy(() -> appCtx.publishEvent(new AfterReadEvent(person)));
+	}
+
 	@Test // DATAREST-388
 	void shouldDispatchBeforeLinkSave() throws Exception {
 

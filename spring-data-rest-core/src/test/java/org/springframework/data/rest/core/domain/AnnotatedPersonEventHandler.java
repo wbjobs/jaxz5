@@ -28,6 +28,7 @@ public class AnnotatedPersonEventHandler {
 
 	@HandleAfterCreate
 	@HandleAfterDelete
+	@HandleAfterRead
 	@HandleAfterSave
 	void handleAfter(Person p) {
 		throw new EventHandlerInvokedException();
@@ -41,6 +42,7 @@ public class AnnotatedPersonEventHandler {
 
 	@HandleBeforeCreate
 	@HandleBeforeDelete
+	@HandleBeforeRead
 	@HandleBeforeSave
 	void handleBefore(Person p) {
 		throw new EventHandlerInvokedException();

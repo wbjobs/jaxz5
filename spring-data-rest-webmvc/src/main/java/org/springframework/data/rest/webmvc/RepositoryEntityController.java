@@ -36,9 +36,11 @@ import org.springframework.data.repository.support.RepositoryInvoker;
 import org.springframework.data.rest.core.config.RepositoryRestConfiguration;
 import org.springframework.data.rest.core.event.AfterCreateEvent;
 import org.springframework.data.rest.core.event.AfterDeleteEvent;
+import org.springframework.data.rest.core.event.AfterReadEvent;
 import org.springframework.data.rest.core.event.AfterSaveEvent;
 import org.springframework.data.rest.core.event.BeforeCreateEvent;
 import org.springframework.data.rest.core.event.BeforeDeleteEvent;
+import org.springframework.data.rest.core.event.BeforeReadEvent;
 import org.springframework.data.rest.core.event.BeforeSaveEvent;
 import org.springframework.data.rest.core.mapping.ResourceMetadata;
 import org.springframework.data.rest.core.mapping.ResourceType;
@@ -190,7 +192,9 @@ class RepositoryEntityController
 			throw new ResourceNotFoundException();
 		}
 
+		publishEvent(new BeforeReadEvent(pageable.getPageable()));
 		Iterable<?> results = invoker.invokeFindAll(pageable.getPageable());
+		publishEvent(new AfterReadEvent(results));
 		ResourceMetadata metadata = resourceInformation.getResourceMetadata();
 
 		return assemblers.toCollectionModel(results, metadata.getDomainType()) // ,
@@ -514,7 +518,13 @@ class RepositoryEntityController
 
 		resourceInformation.verifySupportedMethod(HttpMethod.GET, ResourceType.ITEM);
 
-		return resourceInformation.getRequiredInvoker().invokeFindById(id);
+		Optional<Object> entity = resourceInformation.getRequiredInvoker().invokeFindById(id);
+		entity.ifPresent(it -> {
+			publishEvent(new BeforeReadEvent(it));
+			publishEvent(new AfterReadEvent(it));
+		});
+
+		return entity;
 	}
 
 	private void publishEvent(Object event) {

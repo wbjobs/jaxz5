@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3:*)",
+      "Bash(node:*)",
+      "Bash(cd:*)",
+      "Bash(./mvnw test:*)",
+      "Bash(java:*)",
+      "Read(//c/Program Files/**)",
+      "Read(//c/Program Files/Microsoft//**)",
+      "Bash(echo \"JAVA_HOME=$JAVA_HOME\")",
+      "Bash('D:\\\\developSoftWare\\\\IntelliJ IDEA 2023.2.4\\\\jbr\\\\bin\\\\java' -version 2>&1)",
+      "Bash(export JAVA_HOME='D:\\\\developSoftWare\\\\IntelliJ IDEA 2023.2.4\\\\jbr')",
+      "Bash(export PATH=\"$JAVA_HOME/bin:$PATH\")",
+      "Bash('D:\\\\developSoftWare\\\\apache-maven-3.6.3\\\\bin\\\\mvn' test:*)",
+      "Bash('D:\\\\developSoftWare\\\\apache-maven-3.6.3\\\\bin\\\\mvn' compile:*)"
+    ]
+  }
+}

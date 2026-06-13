@@ -127,6 +127,16 @@ public class ValidatingRepositoryEventListener extends AbstractRepositoryEventLi
 		validate("afterDelete", entity);
 	}
 
+	@Override
+	protected void onBeforeRead(Object entity) {
+		validate("beforeRead", entity);
+	}
+
+	@Override
+	protected void onAfterRead(Object entity) {
+		validate("afterRead", entity);
+	}
+
 	private void validate(String event, Object entity) {
 
 		Errors errors = new ValidationErrors(entity, persistentEntitiesFactory.getObject());

@@ -63,6 +63,10 @@ public abstract class AbstractRepositoryEventListener<T> implements ApplicationL
 			onBeforeDelete((T) event.getSource());
 		} else if (event instanceof AfterDeleteEvent) {
 			onAfterDelete((T) event.getSource());
+		} else if (event instanceof BeforeReadEvent) {
+			onBeforeRead((T) event.getSource());
+		} else if (event instanceof AfterReadEvent) {
+			onAfterRead((T) event.getSource());
 		}
 	}
 
@@ -139,5 +143,19 @@ public abstract class AbstractRepositoryEventListener<T> implements ApplicationL
 	 * @param entity The entity that was just deleted.
 	 */
 	protected void onAfterDelete(T entity) {}
+
+	/**
+	 * Override this method if you are interested in {@literal beforeRead} events.
+	 *
+	 * @param entity The entity being read.
+	 */
+	protected void onBeforeRead(T entity) {}
+
+	/**
+	 * Override this method if you are interested in {@literal afterRead} events.
+	 *
+	 * @param entity The entity that was just read.
+	 */
+	protected void onAfterRead(T entity) {}
 
 }
