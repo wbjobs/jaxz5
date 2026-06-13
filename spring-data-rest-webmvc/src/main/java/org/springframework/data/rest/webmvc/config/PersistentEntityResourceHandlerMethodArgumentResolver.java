@@ -124,14 +124,56 @@ public class PersistentEntityResourceHandlerMethodArgumentResolver implements Ha
 		Class<?> domainType = resourceInformation.getDomainType();
 		MediaType contentType = request.getHeaders().getContentType();
 
+		Optional<Serializable> id = Optional
+				.ofNullable(idResolver.resolveArgument(parameter, mavContainer, webRequest, binderFactory));
+
+		// Detect JSON array payload for batch creation.
+		// We read the body once and cache it to avoid consuming the underlying stream
+		// for the single-object converter path below.
+		if (!id.isPresent() && MediaType.APPLICATION_JSON.isCompatibleWith(contentType)) {
+			try {
+				byte[] bodyBytes = request.getBody().readAllBytes();
+				nativeRequest.setAttribute("spring.data.rest.requestBody", bodyBytes);
+
+				for (byte b : bodyBytes) {
+					if (b == '[') {
+						// Array detected — parse and deserialize each element here so the
+						// controller does not need to re-read the (already consumed) stream.
+						List<Object> batchItems = new java.util.ArrayList<>();
+						for (HttpMessageConverter converter : messageConverters) {
+							if (converter instanceof AbstractJacksonHttpMessageConverter c) {
+								ObjectMapper batchMapper = c.getMapper();
+								JsonNode tree = batchMapper.readTree(bodyBytes);
+								if (tree != null && tree.isArray()) {
+									for (JsonNode node : tree) {
+										try {
+											batchItems.add(batchMapper.convertValue(node, domainType));
+										} catch (Exception e) {
+											batchItems.add(e);
+										}
+									}
+								}
+								nativeRequest.setAttribute("spring.data.rest.batchItems", batchItems);
+								return null;
+							}
+						}
+						return null;
+					}
+					if (!Character.isWhitespace(b)) {
+						break;
+					}
+				}
+			} catch (IOException e) {
+				// Let the normal flow handle any read errors
+			}
+		}
+
 		for (HttpMessageConverter converter : messageConverters) {
 
 			if (!converter.canRead(RepresentationModel.class, contentType)) {
 				continue;
 			}
 
-			Optional<Serializable> id = Optional
-					.ofNullable(idResolver.resolveArgument(parameter, mavContainer, webRequest, binderFactory));
 			Optional<Object> objectToUpdate = id.flatMap(it -> resourceInformation.getRequiredInvoker().invokeFindById(it));
 			Object newObject = read(resourceInformation, incoming, converter, objectToUpdate);
 

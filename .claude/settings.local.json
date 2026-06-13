@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(ls *.gradle* *.xml)",
+      "Bash(mvn compile:*)",
+      "Bash(java -version)",
+      "Bash(mvn -version)"
+    ]
+  }
+}

@@ -18,10 +18,12 @@ package org.springframework.data.rest.webmvc;
 import static org.springframework.http.HttpMethod.*;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.jspecify.annotations.Nullable;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +35,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.mapping.PersistentEntity;
 import org.springframework.data.querydsl.binding.QuerydslPredicate;
 import org.springframework.data.repository.support.RepositoryInvoker;
+import org.springframework.data.rest.core.RepositoryConstraintViolationException;
 import org.springframework.data.rest.core.config.RepositoryRestConfiguration;
 import org.springframework.data.rest.core.event.AfterCreateEvent;
 import org.springframework.data.rest.core.event.AfterDeleteEvent;
@@ -45,6 +48,7 @@ import org.springframework.data.rest.core.mapping.ResourceType;
 import org.springframework.data.rest.core.mapping.SearchResourceMappings;
 import org.springframework.data.rest.core.mapping.SupportedHttpMethods;
 import org.springframework.data.rest.webmvc.support.BackendId;
+import org.springframework.data.rest.webmvc.support.BatchCreationResponse;
 import org.springframework.data.rest.webmvc.support.DefaultedPageable;
 import org.springframework.data.rest.webmvc.support.ETag;
 import org.springframework.data.rest.webmvc.support.ETagDoesntMatchException;
@@ -61,6 +65,9 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.Errors;
+import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -236,22 +243,32 @@ class RepositoryEntityController
 
 	/**
 	 * <code>POST /{repository}</code> - Creates a new entity instances from the collection resource.
+	 * Also supports batch creation by accepting a JSON array — each element is processed individually
+	 * through the full creation pipeline (BeforeCreate/AfterCreate events and validation). A single
+	 * item failure does not affect other items. Returns 207 Multi-Status for batch requests.
 	 *
 	 * @param resourceInformation
 	 * @param payload
 	 * @param assembler
 	 * @param acceptHeader
+	 * @param request
 	 * @return
 	 * @throws HttpRequestMethodNotSupportedException
 	 */
 	@ResponseBody
 	@RequestMapping(value = BASE_MAPPING, method = RequestMethod.POST)
-	public ResponseEntity<RepresentationModel<?>> postCollectionResource(RootResourceInformation resourceInformation,
-			PersistentEntityResource payload, PersistentEntityResourceAssembler assembler,
-			@RequestHeader(value = ACCEPT_HEADER, required = false) String acceptHeader)
+	public ResponseEntity<?> postCollectionResource(RootResourceInformation resourceInformation,
+			@Nullable PersistentEntityResource payload, PersistentEntityResourceAssembler assembler,
+			@RequestHeader(value = ACCEPT_HEADER, required = false) String acceptHeader,
+			HttpServletRequest request)
 			throws HttpRequestMethodNotSupportedException {
 
 		resourceInformation.verifySupportedMethod(HttpMethod.POST, ResourceType.COLLECTION);
+
+		// Batch creation: payload is null when the argument resolver detected a JSON array body
+		if (payload == null) {
+			return createBatchAndReturn(resourceInformation, assembler, request);
+		}
 
 		return createAndReturn(payload.getContent(), resourceInformation.getRequiredInvoker(), assembler,
 				config.returnBodyOnCreate(acceptHeader));
@@ -484,6 +501,77 @@ class RepositoryEntityController
 		addLocationHeader(headers, assembler, savedObject);
 
 		return ControllerUtils.toResponseEntity(HttpStatus.CREATED, headers, resource);
+	}
+
+	/**
+	 * Handles batch creation: retrieves pre-deserialized domain objects from the request attribute
+	 * (set by the argument resolver), creates each entity individually (firing BeforeCreate/AfterCreate
+	 * events and running validation), and collects per-item results.
+	 * Returns 207 Multi-Status with a {@link BatchCreationResponse}.
+	 */
+	@SuppressWarnings("unchecked")
+	private ResponseEntity<?> createBatchAndReturn(RootResourceInformation resourceInformation,
+			PersistentEntityResourceAssembler assembler, HttpServletRequest request) {
+
+		List<?> batchItems = (List<?>) request.getAttribute("spring.data.rest.batchItems");
+		if (batchItems == null) {
+			throw new HttpMessageNotReadableException("Batch creation expects a JSON array");
+		}
+
+		RepositoryInvoker invoker = resourceInformation.getRequiredInvoker();
+		Class<?> domainType = resourceInformation.getDomainType();
+
+		BatchCreationResponse response = new BatchCreationResponse();
+
+		for (int i = 0; i < batchItems.size(); i++) {
+			Object item = batchItems.get(i);
+
+			if (item instanceof Exception e) {
+				response.addItem(i, HttpStatus.BAD_REQUEST.value(), null,
+						List.of(new BatchCreationResponse.ErrorDetail(
+								domainType.getSimpleName(), "", null, e.getMessage())));
+				continue;
+			}
+
+			try {
+				publishEvent(new BeforeCreateEvent(item));
+				Object savedObject = invoker.invokeSave(item);
+				publishEvent(new AfterCreateEvent(savedObject));
+
+				String location = assembler.getExpandedSelfLink(savedObject).getHref();
+				response.addItem(i, HttpStatus.CREATED.value(), location, null);
+
+			} catch (RepositoryConstraintViolationException e) {
+				response.addItem(i, HttpStatus.BAD_REQUEST.value(), null, buildValidationErrorDetails(e));
+			} catch (Exception e) {
+				response.addItem(i, HttpStatus.BAD_REQUEST.value(), null,
+						List.of(new BatchCreationResponse.ErrorDetail(
+								domainType.getSimpleName(), "", null, e.getMessage())));
+			}
+		}
+
+		return ResponseEntity.status(HttpStatus.MULTI_STATUS).body(response);
+	}
+
+	private List<BatchCreationResponse.ErrorDetail> buildValidationErrorDetails(
+			RepositoryConstraintViolationException e) {
+
+		List<BatchCreationResponse.ErrorDetail> errors = new ArrayList<>();
+		Errors validationErrors = e.getErrors();
+
+		for (FieldError fe : validationErrors.getFieldErrors()) {
+			errors.add(new BatchCreationResponse.ErrorDetail(
+					fe.getObjectName(), fe.getField(), fe.getRejectedValue(), fe.getDefaultMessage()));
+		}
+
+		if (errors.isEmpty()) {
+			for (var oe : validationErrors.getGlobalErrors()) {
+				errors.add(new BatchCreationResponse.ErrorDetail(
+						oe.getObjectName(), "", null, oe.getDefaultMessage()));
+			}
+		}
+
+		return errors;
 	}
 
 	/**
