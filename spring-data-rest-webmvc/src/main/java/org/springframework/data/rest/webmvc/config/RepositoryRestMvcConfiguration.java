@@ -90,6 +90,7 @@ import org.springframework.data.rest.webmvc.convert.UriListHttpMessageConverter;
 import org.springframework.data.rest.webmvc.json.*;
 import org.springframework.data.rest.webmvc.json.PersistentEntityJacksonModule.LookupObjectSerializer;
 import org.springframework.data.rest.webmvc.json.PersistentEntityToJsonSchemaConverter.ValueTypeSchemaPropertyCustomizerFactory;
+import org.springframework.data.rest.webmvc.openapi.PersistentEntityToOpenApiConverter;
 import org.springframework.data.rest.webmvc.mapping.Associations;
 import org.springframework.data.rest.webmvc.mapping.DefaultLinkCollector;
 import org.springframework.data.rest.webmvc.mapping.LinkCollector;
@@ -518,6 +519,19 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 		return new PersistentEntityToJsonSchemaConverter(persistentEntities, associationLinks, resolver.getObject(),
 				objectMapper(), repositoryRestConfiguration,
 				new ValueTypeSchemaPropertyCustomizerFactory(repositoryInvokerFactory));
+	}
+
+	/**
+	 * Turns a domain class into an {@link org.springframework.data.rest.webmvc.openapi.OpenApiDocument}.
+	 *
+	 * @return
+	 */
+	@Bean
+	public PersistentEntityToOpenApiConverter openApiConverter(PersistentEntities persistentEntities,
+			Associations associationLinks, RepositoryRestConfiguration repositoryRestConfiguration) {
+
+		return new PersistentEntityToOpenApiConverter(persistentEntities, associationLinks, repositoryRestConfiguration,
+				objectMapper());
 	}
 
 	/**

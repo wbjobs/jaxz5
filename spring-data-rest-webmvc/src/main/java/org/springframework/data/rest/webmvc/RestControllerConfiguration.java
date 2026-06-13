@@ -24,6 +24,8 @@ import org.springframework.data.rest.core.mapping.RepositoryResourceMappings;
 import org.springframework.data.rest.webmvc.alps.AlpsController;
 import org.springframework.data.rest.webmvc.json.JsonSchema;
 import org.springframework.data.rest.webmvc.json.PersistentEntityToJsonSchemaConverter;
+import org.springframework.data.rest.webmvc.openapi.OpenApiController;
+import org.springframework.data.rest.webmvc.openapi.PersistentEntityToOpenApiConverter;
 import org.springframework.data.rest.webmvc.support.RepositoryEntityLinks;
 
 /**
@@ -110,6 +112,19 @@ public class RestControllerConfiguration {
 	RepositorySchemaController repositorySchemaController(
 			PersistentEntityToJsonSchemaConverter jsonSchemaConverter) {
 		return new RepositorySchemaController(jsonSchemaConverter);
+	}
+
+	/**
+	 * The controller that exposes an <a href="https://www.openapis.org/">OpenAPI 3.0</a> document via
+	 * {@code /profile/{repository}}.
+	 *
+	 * @param openApiConverter the converter to create the {@link org.springframework.data.rest.webmvc.openapi.OpenApiDocument}.
+	 *          Must not be {@literal null}.
+	 * @return never {@literal null}.
+	 */
+	@Bean
+	OpenApiController openApiController(PersistentEntityToOpenApiConverter openApiConverter) {
+		return new OpenApiController(openApiConverter);
 	}
 
 	/**

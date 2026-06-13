@@ -34,6 +34,9 @@ public class RestMediaTypes {
 	public static final String SCHEMA_JSON_VALUE = "application/schema+json";
 	public static final MediaType SCHEMA_JSON = MediaType.valueOf(SCHEMA_JSON_VALUE);
 
+	public static final String OPENAPI_JSON_VALUE = "application/vnd.oai.openapi+json";
+	public static final MediaType OPENAPI_JSON = MediaType.valueOf(OPENAPI_JSON_VALUE);
+
 	public static final MediaType SPRING_DATA_VERBOSE_JSON = MediaType.valueOf("application/x-spring-data-verbose+json");
 
 	public static final String SPRING_DATA_COMPACT_JSON_VALUE = "application/x-spring-data-compact+json";
