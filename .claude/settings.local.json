@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p \"C:\\\\Users\\\\61910\\\\.claude\\\\plans\")",
+      "Bash(echo \"Directory status: $?\")",
+      "Bash(/d/developSoftWare/python3.10.6/python -c \"\nimport base64, sys\ndata = sys.stdin.read\\(\\).strip\\(\\)\ncontent = base64.b64decode\\(data\\).decode\\('utf-8'\\)\npath = r'C:\\\\Users\\\\61910\\\\.claude\\\\plans\\\\rippling-singing-hollerith-agent-a7d57a30a80ef51c0.md'\nwith open\\(path, 'w', encoding='utf-8'\\) as f:\n    f.write\\(content\\)\nprint\\('Written', len\\(content\\), 'bytes'\\)\n\" << 'B64EOF'\nIyBJbXBsZW1lbnRhdGlvbiBQbGFuOiBQbHVnZ2FibGUgQ3VzdG9tIEhUVFAgTWV0aG9kIEhhbmRsZXIgTWVjaGFuaXNtIGZvciBTcHJpbmcgRGF0YSBSRVNUCgojIyAxLiBBcmNoaXRlY3R1cmFsIE92ZXJ2aWV3CgojIyMgUHJvYmxlbSBTdGF0ZW1lbnQKUmVwb3NpdG9yeUVudGl0eUNvbnRyb2xsZXIgdXNlcyBzdGF0aWMgYFtAUmVxdWVzdE1hcHBpbmddIGFubm90YXRpb25zIGZvciBHRVQsIFBPU1QsIFBVVCwgUEFUQ0gsIERFTEVURSwgSEVBRCwgYW5kIE9QVElPTlMuIFRoZXNlIGNhbm5vdCBiZSBtb2RpZmllZC4gU3ByaW5nIE1WQyBkaXNwYXRjaCBpcyBzdGF0aWMuIFdlIG5lZWQgYSBtZWNoYW5pc20gZm9yIHVzZXJzIHRvIHJlZ2lzdGVyIGhhbmRsZXJzIGZvciBub24tc3RhbmRhcmQgSFRUUCBtZXRob2RzIChMT0NLLCBVTkxPQ0ssIE1PVkUsIENPUFksIGV0Yy4pLgo=\nB64EOF)",
+      "Bash(/d/developSoftWare/python3.10.6/python -c \"\nimport base64\ncontent = base64.b64decode\\('IyBJbXBsZW1lbnRhdGlvbiBQbGFuOiBQbHVnZ2FibGUgQ3VzdG9tIEhUVFAgTWV0aG9kIEhhbmRsZXIgTWVjaGFuaXNtIGZvciBTcHJpbmcgRGF0YSBSRVNUCgojIyAxLiBBcmNoaXRlY3R1cmFsIE92ZXJ2aWV3CgojIyMgUHJvYmxlbSBTdGF0ZW1lbnQKYFJlcG9zaXRvcnlFbnRpdHlDb250cm9sbGVyYCB1c2VzIHN0YXRpYyBgQFJlcXVlc3RNYXBwaW5nYCBhbm5vdGF0aW9ucyBmb3IgR0VULCBQT1NULCBQVVQsIFBBVENILCBERUxFVEUsIEhFQUQsIGFuZCBPUFRJT05TLiBUaGVzZSBjYW5ub3QgYmUgbW9kaWZpZWQuIFNwcmluZyBNVkMgZGlzcGF0Y2ggaXMgc3RhdGljLiBXZSBuZWVkIGEgbWVjaGFuaXNtIGZvciB1c2VycyB0byByZWdpc3RlciBoYW5kbGVycyBmb3Igbm9uLXN0YW5kYXJkIEhUVFAgbWV0aG9kcyAoTE9DSywgVU5MT0NLLCBNT1ZFLCBDT1BZLCBldGMuKS4KCiMjIyBDb3JlIEluc2lnaHQ6IFNwcmluZyBNVkMgU3BlY2lmaWNpdHktQmFzZWQgRGlzcGF0Y2gKU3ByaW5nIE1WQydzIGBSZXF1ZXN0TWFwcGluZ0hhbmRsZXJNYXBwaW5nYCBzZWxlY3RzIHRoZSAqKm1vc3Qgc3BlY2lmaWMqKiBoYW5kbGVyIHdoZW4gbXVsdGlwbGUgbWFwcGluZ3MgbWF0Y2ggYSBVUkwuIEEgbWFwcGluZyB3aXRoIGBtZXRob2QgPSBHRVRgIGlzIHN0cmljdGx5IG1vcmUgc3BlY2lmaWMgdGhhbiBvbmUgd2l0aCAqKm5vIG1ldGhvZCBjb25zdHJhaW50KiouIFRoZXJlZm9yZToKCi0gKipTdGFuZGFyZCBtZXRob2RzKiogKEdFVC9QT1NUL1BVVC9QQVRDSC9ERUxFVEUvSEVBRC9PUFRJT05TKTogZXhpc3RpbmcgYFJlcG9zaXRvcnlFbnRpdHlDb250cm9sbGVyYCBoYW5kbGVycyB3aW4gKG1vcmUgc3BlY2lmaWMpLgotICoqQ3VzdG9tIG1ldGhvZHMqKiAoTE9DSy9VTkxPQ0svTU9WRS9DT1BZKTogYSBuZXcgY2F0Y2gtYWxsIGNvbnRyb2xsZXIgKG5vIG1ldGhvZCBjb25zdHJhaW50KSBpcyB0aGUgb25seSBtYXRjaC4KCkEgY2F0Y2gtYWxsIGB AUZXBvc2l0b3J5UmVzdENvbnRyb2xsZXJgIHdpdGggYCBSZXF1ZXN0TWFwcGluZyh2YWx1ZSA9ICIve3JlcG9zaXRvcnl9IikgKG5vIG1ldGhvZCBhdHRyaWJ1dGUpIG5hdHVyYWxseSBjb2V4aXN0cyB3aXRoIGV4aXN0aW5nIGhhbmRsZXJzIC0tICoqbm8gY29uZmxpY3RzKiouCgojIyMgQ29uc3RyYWludDogSHR0cE1ldGhvZCBpcyBhbiBFbnVtCmBIdHRwTWV0aG9kYCBpbiBTcHJpbmcgRnJhbWV3b3JrIGlzIGFuIGVudW0gd2l0aCBvbmx5IHN0YW5kYXJkIHZhbHVlcyAoR0VULCBIRUFELCBQT1NULCBQVVQsIFBBVENILCBERUxFVEUsIE9QVElPTlMsIFRSQUNFKS4gQ3VzdG9tIG1ldGhvZHMgbGlrZSBMT0NLIGNhbm5vdCBiZSByZXByZXNlbnRlZCBhcyBgSHR0cE1ldGhvZGAgaW5zdGFuY2VzLiBTaW5jZSBgSHR0cEhlYWRlcnMuc2V0QWxsb3coU2V0PEh0dHBNZXRob2Q+KWAgb25seSBhY2NlcHRzIGBIdHRwTWV0aG9kYCB2YWx1ZXMsIGN1c3RvbSBtZXRob2QgbmFtZXMgbXVzdCBiZSBhZGRlZCB0byB0aGUgQWxsb3cgaGVhZGVyIGFzIHJhdyBzdHJpbmdzIHZpYSBgcmVzcG9uc2UuYWRkSGVhZGVyKCJBbGxvdyIsICJMT0NLIilgLgo='\\).decode\\('utf-8'\\)\npath = r'C:\\\\Users\\\\61910\\\\.claude\\\\plans\\\\rippling-singing-hollerith-agent-a7d57a30a80ef51c0.md'\nwith open\\(path, 'w', encoding='utf-8'\\) as f:\n    f.write\\(content\\)\nprint\\(f'Written {len\\(content\\)} bytes'\\)\n\")",
+      "Bash(/tmp/write_plan.py:*)",
+      "Bash(/d/developSoftWare/python3.10.6/python /tmp/write_plan.py)",
+      "Bash(/d/developSoftWare/python3.10.6/python -c \"\npath = r'C:\\\\\\\\Users\\\\\\\\61910\\\\\\\\.claude\\\\\\\\plans\\\\\\\\rippling-singing-hollerith-agent-a7d57a30a80ef51c0.md'\nwith open\\(path, 'w', encoding='utf-8'\\) as f:\n    f.write\\('placeholder'\\)\nprint\\('ok'\\)\n\")",
+      "Bash(/tmp/plan_writer.py:*)",
+      "Bash(/d/developSoftWare/python3.10.6/python /tmp/plan_writer.py)",
+      "Bash(/d/developSoftWare/python3.10.6/python -c \"import base64; open\\('/tmp/plan_writer.py','wb'\\).write\\(base64.b64decode\\('cCA9IHInQzpcVXNlcnNcNjE5MTBcLmNsYXVkZVxwbGFuc1xyaXBwbGluZy1zaW5naW5nLWhvbGxlcml0aC1hZ2VudC1hN2Q1N2EzMGE4MGVmNTFjMC5tZCcKd2l0aCBvcGVuKHAsICd3JywgZW5jb2Rpbmc9J3V0Zi04JykgYXMgZjoKICAgIHcgPSBmLndyaXRlCiAgICB3KCIjIFBsdWdnYWJsZSBDdXN0b20gSFRUUCBNZXRob2QgSGFuZGxlciBmb3IgU3ByaW5nIERhdGEgUkVTVFxuXG4iKQogICAgdygiU2VlIHRoZSBmdWxsIHBsYW4gaW4gdGhlIGNvbnZlcnNhdGlvbiByZXNwb25zZS5cbiIpCnByaW50KCJEb25lIikK'\\)\\)\")",
+      "Bash(echo \"TMPDIR=$TMPDIR\")",
+      "Bash(echo \"TEMP=$TEMP\")",
+      "Bash(/tmp/pw.py:*)",
+      "Bash(mvn compile:*)",
+      "Bash(java -version)",
+      "Bash(javac -version)",
+      "Read(//c/Program Files/**)",
+      "Bash(echo $JAVA_HOME)",
+      "Read(//c//**)"
+    ]
+  }
+}

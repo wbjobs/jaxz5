@@ -24,6 +24,7 @@ import org.springframework.data.rest.core.mapping.RepositoryResourceMappings;
 import org.springframework.data.rest.webmvc.alps.AlpsController;
 import org.springframework.data.rest.webmvc.json.JsonSchema;
 import org.springframework.data.rest.webmvc.json.PersistentEntityToJsonSchemaConverter;
+import org.springframework.data.rest.webmvc.spi.CustomHttpMethodHandlerRegistry;
 import org.springframework.data.rest.webmvc.support.RepositoryEntityLinks;
 
 /**
@@ -121,6 +122,18 @@ public class RestControllerConfiguration {
 	@Bean
 	AlpsController alpsController() {
 		return new AlpsController(restConfiguration);
+	}
+
+	/**
+	 * The catch-all controller dispatching custom (non-standard) HTTP methods to registered
+	 * {@link org.springframework.data.rest.webmvc.spi.CustomHttpMethodHandler} instances.
+	 *
+	 * @param registry the registry of custom HTTP method handlers. Must not be {@literal null}.
+	 * @return never {@literal null}.
+	 */
+	@Bean
+	CustomHttpMethodDispatchingController customHttpMethodDispatchingController(CustomHttpMethodHandlerRegistry registry) {
+		return new CustomHttpMethodDispatchingController(registry);
 	}
 
 	/**

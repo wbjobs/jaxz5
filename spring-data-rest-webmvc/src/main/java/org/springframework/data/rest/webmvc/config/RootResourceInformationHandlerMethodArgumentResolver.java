@@ -29,6 +29,7 @@ import org.springframework.data.rest.webmvc.RootResourceInformation;
 import org.springframework.util.Assert;
 import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
+import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
@@ -87,8 +88,14 @@ public class RootResourceInformationHandlerMethodArgumentResolver implements Han
 		PersistentEntity<?, ?> persistentEntity = repositories.getPersistentEntity(domainType);
 
 		// TODO reject if ResourceMetadata cannot be resolved
-		return new RootResourceInformation(resourceMetadata, persistentEntity,
+		RootResourceInformation result = new RootResourceInformation(resourceMetadata, persistentEntity,
 				postProcess(parameter, repositoryInvoker, domainType, webRequest.getParameterMap()));
+
+		if (webRequest instanceof ServletWebRequest swr) {
+			swr.getRequest().setAttribute(RootResourceInformation.class.getName(), result);
+		}
+
+		return result;
 	}
 
 	/**

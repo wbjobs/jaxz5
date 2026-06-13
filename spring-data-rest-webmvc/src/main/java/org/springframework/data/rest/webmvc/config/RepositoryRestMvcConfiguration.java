@@ -95,6 +95,8 @@ import org.springframework.data.rest.webmvc.mapping.DefaultLinkCollector;
 import org.springframework.data.rest.webmvc.mapping.LinkCollector;
 import org.springframework.data.rest.webmvc.spi.BackendIdConverter;
 import org.springframework.data.rest.webmvc.spi.BackendIdConverter.DefaultIdConverter;
+import org.springframework.data.rest.webmvc.spi.CustomHttpMethodHandler;
+import org.springframework.data.rest.webmvc.spi.CustomHttpMethodHandlerRegistry;
 import org.springframework.data.rest.webmvc.support.BackendIdHandlerMethodArgumentResolver;
 import org.springframework.data.rest.webmvc.support.DefaultExcerptProjector;
 import org.springframework.data.rest.webmvc.support.DomainClassResolver;
@@ -679,7 +681,8 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 	@Bean
 	public DelegatingHandlerMapping restHandlerMapping(Repositories repositories,
 			RepositoryResourceMappings resourceMappings, Optional<JpaHelper> jpaHelper,
-			RepositoryRestConfiguration repositoryRestConfiguration, CorsConfigurationAware corsRestConfiguration) {
+			RepositoryRestConfiguration repositoryRestConfiguration, CorsConfigurationAware corsRestConfiguration,
+			CustomHttpMethodHandlerRegistry customHttpMethodHandlerRegistry) {
 
 		Map<String, CorsConfiguration> corsConfigurations = corsRestConfiguration.getCorsConfigurations();
 		PathPatternParser parser = this.parser.getIfAvailable();
@@ -692,6 +695,10 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 		repositoryMapping.setPatternParser(parser);
 		if (stringValueResolver != null) {
 			repositoryMapping.setEmbeddedValueResolver(stringValueResolver);
+		}
+		if (!customHttpMethodHandlerRegistry.isEmpty()) {
+			repositoryMapping.setInterceptors(
+					new CustomHttpMethodOptionsHandlerInterceptor(customHttpMethodHandlerRegistry));
 		}
 		repositoryMapping.afterPropertiesSet();
 
@@ -855,6 +862,17 @@ public class RepositoryRestMvcConfiguration extends HateoasAwareSpringDataWebCon
 		converters.add(DefaultIdConverter.INSTANCE);
 
 		return PluginRegistry.of(converters);
+	}
+
+	/**
+	 * Registry collecting all {@link CustomHttpMethodHandler} beans for dispatching non-standard HTTP methods.
+	 *
+	 * @param handlers the custom HTTP method handlers discovered as Spring beans.
+	 * @return never {@literal null}.
+	 */
+	@Bean
+	public CustomHttpMethodHandlerRegistry customHttpMethodHandlerRegistry(List<CustomHttpMethodHandler> handlers) {
+		return new CustomHttpMethodHandlerRegistry(handlers);
 	}
 
 	@Bean
