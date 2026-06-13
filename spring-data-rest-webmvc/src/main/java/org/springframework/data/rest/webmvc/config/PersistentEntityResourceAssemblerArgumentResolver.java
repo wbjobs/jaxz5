@@ -25,6 +25,7 @@ import org.springframework.data.rest.core.support.SelfLinkProvider;
 import org.springframework.data.rest.webmvc.PersistentEntityResourceAssembler;
 import org.springframework.data.rest.webmvc.mapping.Associations;
 import org.springframework.data.rest.webmvc.support.PersistentEntityProjector;
+import org.springframework.data.rest.webmvc.support.SparseFields;
 import org.springframework.util.Assert;
 import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
@@ -37,6 +38,8 @@ import org.springframework.web.method.support.ModelAndViewContainer;
  * @author Oliver Gierke
  */
 public class PersistentEntityResourceAssemblerArgumentResolver implements HandlerMethodArgumentResolver {
+
+	private static final String FIELDS_PARAMETER = "fields";
 
 	private final PersistentEntities entities;
 	private final SelfLinkProvider linkProvider;
@@ -72,8 +75,10 @@ public class PersistentEntityResourceAssemblerArgumentResolver implements Handle
 			@Nullable WebDataBinderFactory binderFactory) throws Exception {
 
 		String projectionParameter = webRequest.getParameter(projectionDefinitions.getParameterName());
+		SparseFields sparseFields = SparseFields.parse(webRequest.getParameter(FIELDS_PARAMETER));
+
 		PersistentEntityProjector projector = new PersistentEntityProjector(projectionDefinitions, projectionFactory,
-				projectionParameter, associations.getMappings());
+				projectionParameter, associations.getMappings(), sparseFields);
 
 		return new PersistentEntityResourceAssembler(entities, projector, associations, linkProvider);
 	}

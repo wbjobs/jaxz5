@@ -28,6 +28,7 @@ import org.springframework.data.mapping.context.PersistentEntities;
 import org.springframework.data.rest.core.mapping.ResourceMetadata;
 import org.springframework.data.rest.webmvc.mapping.Associations;
 import org.springframework.data.rest.webmvc.support.ExcerptProjector;
+import org.springframework.data.rest.webmvc.support.SparseFields;
 import org.springframework.hateoas.LinkRelation;
 import org.springframework.hateoas.server.core.EmbeddedWrapper;
 import org.springframework.hateoas.server.core.EmbeddedWrappers;
@@ -63,8 +64,22 @@ public class EmbeddedResourcesAssembler {
 	 * @return
 	 */
 	public Iterable<EmbeddedWrapper> getEmbeddedResources(Object instance) {
+		return getEmbeddedResources(instance, SparseFields.unrestricted());
+	}
+
+	/**
+	 * Returns the embedded resources to render, restricted to the given {@link SparseFields}. This will add a projection
+	 * for linkable associations if they have an excerpt projection registered and their property is included by the given
+	 * {@link SparseFields}.
+	 *
+	 * @param instance must not be {@literal null}.
+	 * @param fields must not be {@literal null}.
+	 * @return
+	 */
+	public Iterable<EmbeddedWrapper> getEmbeddedResources(Object instance, SparseFields fields) {
 
 		Assert.notNull(instance, "Entity instance must not be null");
+		Assert.notNull(fields, "SparseFields must not be null");
 
 		PersistentEntity<?, ?> entity = entities.getRequiredPersistentEntity(instance.getClass());
 
@@ -79,6 +94,10 @@ public class EmbeddedResourcesAssembler {
 		entity.doWithAssociations((SimpleAssociationHandler) association -> {
 
 			PersistentProperty<?> property = association.getInverse();
+
+			if (!fields.includes(property.getName())) {
+				return;
+			}
 
 			if (!associations.isLinkableAssociation(property)) {
 				return;

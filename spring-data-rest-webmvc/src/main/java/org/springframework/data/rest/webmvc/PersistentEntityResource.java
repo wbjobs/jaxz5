@@ -24,6 +24,7 @@ import org.springframework.data.mapping.PersistentEntity;
 import org.springframework.data.mapping.PersistentProperty;
 import org.springframework.data.mapping.PersistentPropertyAccessor;
 import org.springframework.data.projection.TargetAware;
+import org.springframework.data.rest.webmvc.support.SparseFields;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.Link;
@@ -49,6 +50,7 @@ public class PersistentEntityResource extends EntityModel<Object> {
 	private final PersistentEntity<?, ?> entity;
 	private final Iterable<EmbeddedWrapper> embeddeds;
 	private final boolean isNew, nested;
+	private final SparseFields sparseFields;
 
 	/**
 	 * Creates a new {@link PersistentEntityResource} for the given {@link PersistentEntity}, content, embedded
@@ -60,16 +62,18 @@ public class PersistentEntityResource extends EntityModel<Object> {
 	 * @param embeddeds can be {@literal null}.
 	 */
 	private PersistentEntityResource(PersistentEntity<?, ?> entity, Object content, Iterable<Link> links,
-			@Nullable Iterable<EmbeddedWrapper> embeddeds, boolean isNew, boolean nested) {
+			@Nullable Iterable<EmbeddedWrapper> embeddeds, boolean isNew, boolean nested, SparseFields sparseFields) {
 
 		super(content, links);
 
 		Assert.notNull(entity, "PersistentEntity must not be null");
+		Assert.notNull(sparseFields, "SparseFields must not be null");
 
 		this.entity = entity;
 		this.embeddeds = embeddeds == null ? NO_EMBEDDEDS : embeddeds;
 		this.isNew = isNew;
 		this.nested = nested;
+		this.sparseFields = sparseFields;
 	}
 
 	/**
@@ -94,6 +98,17 @@ public class PersistentEntityResource extends EntityModel<Object> {
 	@JsonIgnore
 	public PersistentEntity<?, ? extends PersistentProperty<?>> getPersistentEntity() {
 		return entity;
+	}
+
+	/**
+	 * Returns the sparse fieldset to apply when rendering this resource's content. Returns
+	 * {@link SparseFields#unrestricted()} unless a sparse fieldset was requested for a full (non-projected) representation.
+	 *
+	 * @return will never be {@literal null}.
+	 */
+	@JsonIgnore
+	public SparseFields getSparseFields() {
+		return sparseFields;
 	}
 
 	/**
@@ -153,6 +168,7 @@ public class PersistentEntityResource extends EntityModel<Object> {
 		private final List<Link> links = new ArrayList<Link>();
 
 		private @Nullable Iterable<EmbeddedWrapper> embeddeds;
+		private SparseFields sparseFields = SparseFields.unrestricted();
 
 		/**
 		 * Creates a new {@link Builder} instance for the given content and {@link PersistentEntity}.
@@ -184,6 +200,20 @@ public class PersistentEntityResource extends EntityModel<Object> {
 		}
 
 		/**
+		 * Configures the sparse fieldset to apply when rendering the built resource's content.
+		 *
+		 * @param sparseFields must not be {@literal null}.
+		 * @return the builder
+		 */
+		public Builder withSparseFields(SparseFields sparseFields) {
+
+			Assert.notNull(sparseFields, "SparseFields must not be null");
+
+			this.sparseFields = sparseFields;
+			return this;
+		}
+
+		/**
 		 * Adds the given {@link Link} to the {@link PersistentEntityResource}.
 		 *
 		 * @param link must not be {@literal null}.
@@ -211,7 +241,7 @@ public class PersistentEntityResource extends EntityModel<Object> {
 		 * @return
 		 */
 		public PersistentEntityResource build() {
-			return new PersistentEntityResource(entity, content, links, embeddeds, false, false);
+			return new PersistentEntityResource(entity, content, links, embeddeds, false, false, sparseFields);
 		}
 
 		/**
@@ -221,11 +251,12 @@ public class PersistentEntityResource extends EntityModel<Object> {
 		 * @return
 		 */
 		public PersistentEntityResource forCreation() {
-			return new PersistentEntityResource(entity, content, links, embeddeds, true, false);
+			return new PersistentEntityResource(entity, content, links, embeddeds, true, false,
+					SparseFields.unrestricted());
 		}
 
 		public PersistentEntityResource buildNested() {
-			return new PersistentEntityResource(entity, content, links, embeddeds, false, true);
+			return new PersistentEntityResource(entity, content, links, embeddeds, false, true, SparseFields.unrestricted());
 		}
 	}
 

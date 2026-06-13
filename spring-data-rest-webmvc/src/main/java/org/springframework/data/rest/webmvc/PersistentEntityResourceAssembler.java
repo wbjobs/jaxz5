@@ -17,10 +17,12 @@ package org.springframework.data.rest.webmvc;
 
 import org.springframework.data.mapping.PersistentEntity;
 import org.springframework.data.mapping.context.PersistentEntities;
+import org.springframework.data.projection.TargetAware;
 import org.springframework.data.rest.core.support.SelfLinkProvider;
 import org.springframework.data.rest.webmvc.PersistentEntityResource.Builder;
 import org.springframework.data.rest.webmvc.mapping.Associations;
 import org.springframework.data.rest.webmvc.support.Projector;
+import org.springframework.data.rest.webmvc.support.SparseFields;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.server.RepresentationModelAssembler;
 import org.springframework.hateoas.server.core.EmbeddedWrapper;
@@ -84,22 +86,25 @@ public class PersistentEntityResourceAssembler
 	private Builder wrap(Object instance, Object source) {
 
 		PersistentEntity<?, ?> entity = entities.getRequiredPersistentEntity(source.getClass());
+		SparseFields fields = instance instanceof TargetAware ? SparseFields.unrestricted() : projector.getRequestedFields();
 
 		return PersistentEntityResource.build(instance, entity).//
-				withEmbedded(getEmbeddedResources(source)).//
+				withEmbedded(getEmbeddedResources(source, fields)).//
+				withSparseFields(fields).//
 				withLink(getExpandedSelfLink(source)).//
 				withLink(linkProvider.createSelfLinkFor(source));
 	}
 
 	/**
 	 * Returns the embedded resources to render. This will add an {@link RelatedResource} for linkable associations if
-	 * they have an excerpt projection registered.
+	 * they have an excerpt projection registered and are included by the given {@link SparseFields}.
 	 *
 	 * @param instance must not be {@literal null}.
+	 * @param fields must not be {@literal null}.
 	 * @return
 	 */
-	private Iterable<EmbeddedWrapper> getEmbeddedResources(Object instance) {
-		return embeddedAssembler.getEmbeddedResources(instance);
+	private Iterable<EmbeddedWrapper> getEmbeddedResources(Object instance, SparseFields fields) {
+		return embeddedAssembler.getEmbeddedResources(instance, fields);
 	}
 
 	/**

@@ -35,6 +35,7 @@ public class PersistentEntityProjector extends DefaultExcerptProjector implement
 	private final ProjectionDefinitions definitions;
 	private final ProjectionFactory factory;
 	private final @Nullable String projection;
+	private final SparseFields sparseFields;
 
 	/**
 	 * Creates a new {@link PersistentEntityProjector} using the given {@link ProjectionDefinitions},
@@ -46,19 +47,41 @@ public class PersistentEntityProjector extends DefaultExcerptProjector implement
 	 */
 	public PersistentEntityProjector(ProjectionDefinitions projectionDefinitions, ProjectionFactory factory,
 			@Nullable String projection, ResourceMappings mappings) {
+		this(projectionDefinitions, factory, projection, mappings, SparseFields.unrestricted());
+	}
+
+	/**
+	 * Creates a new {@link PersistentEntityProjector} using the given {@link ProjectionDefinitions},
+	 * {@link ProjectionFactory}, projection name and requested {@link SparseFields}.
+	 *
+	 * @param projectionDefinitions must not be {@literal null}.
+	 * @param factory must not be {@literal null}.
+	 * @param projection can be empty.
+	 * @param mappings must not be {@literal null}.
+	 * @param sparseFields must not be {@literal null}.
+	 */
+	public PersistentEntityProjector(ProjectionDefinitions projectionDefinitions, ProjectionFactory factory,
+			@Nullable String projection, ResourceMappings mappings, SparseFields sparseFields) {
 
 		super(factory, mappings);
 
 		Assert.notNull(projectionDefinitions, "ProjectionDefinitions must not be null");
 		Assert.notNull(factory, "ProjectionFactory must not be null");
+		Assert.notNull(sparseFields, "SparseFields must not be null");
 
 		this.factory = factory;
 		this.definitions = projectionDefinitions;
 		this.projection = projection;
+		this.sparseFields = sparseFields;
 	}
 
 	public Object project(Object source) {
 		return projectWithDefault(source, Function.identity());
+	}
+
+	@Override
+	public SparseFields getRequestedFields() {
+		return sparseFields;
 	}
 
 	@Override

@@ -265,6 +265,55 @@ public class JpaWebTests extends CommonWebTests {
 		assertThat(JsonPath.<Object> read(frodo.getContentAsString(), "$.lastName")).isNull();
 	}
 
+	@Test // Sparse fieldsets
+	void appliesSparseFieldsetToFullRepresentation() throws Exception {
+
+		Link people = client.discoverUnique(LinkRelation.of("people"));
+		MockHttpServletResponse created = postAndGet(people, "{ \"firstName\" : \"Frodo\", \"lastName\" : \"Baggins\" }",
+				MediaType.APPLICATION_JSON);
+
+		Link self = client.assertHasLinkWithRel(IanaLinkRelations.SELF, created);
+
+		MockHttpServletResponse response = client.request(self.expand().getHref() + "?fields=firstName");
+
+		assertJsonPathEquals("$.firstName", "Frodo", response);
+		assertJsonPathDoesntExist("$.lastName", response);
+		client.assertHasLinkWithRel(IanaLinkRelations.SELF, response);
+	}
+
+	@Test // Sparse fieldsets
+	void ignoresSparseFieldsetWhenProjectionRequested() throws Exception {
+
+		Link people = client.discoverUnique(LinkRelation.of("people"));
+		MockHttpServletResponse created = postAndGet(people, "{ \"firstName\" : \"Frodo\", \"lastName\" : \"Baggins\" }",
+				MediaType.APPLICATION_JSON);
+
+		Link self = client.assertHasLinkWithRel(IanaLinkRelations.SELF, created);
+
+		MockHttpServletResponse response = client.request(self.expand().getHref() + "?projection=excerpt&fields=firstName");
+
+		// Projection wins: the excerpt projection still renders all of its declared properties.
+		assertJsonPathEquals("$.firstName", "Frodo", response);
+		assertJsonPathEquals("$.lastName", "Baggins", response);
+	}
+
+	@Test // Sparse fieldsets
+	void ignoresUnknownSparseFieldsetEntriesGracefully() throws Exception {
+
+		Link people = client.discoverUnique(LinkRelation.of("people"));
+		MockHttpServletResponse created = postAndGet(people, "{ \"firstName\" : \"Frodo\", \"lastName\" : \"Baggins\" }",
+				MediaType.APPLICATION_JSON);
+
+		Link self = client.assertHasLinkWithRel(IanaLinkRelations.SELF, created);
+
+		MockHttpServletResponse response = client.request(self.expand().getHref() + "?fields=doesNotExist");
+
+		// Unknown field names match nothing, so no entity properties are rendered, but the request still succeeds.
+		client.assertHasLinkWithRel(IanaLinkRelations.SELF, response);
+		assertJsonPathDoesntExist("$.firstName", response);
+		assertJsonPathDoesntExist("$.lastName", response);
+	}
+
 	@Test
 	void listsSiblingsWithContentCorrectly() throws Exception {
 		assertPersonWithNameAndSiblingLink("John");

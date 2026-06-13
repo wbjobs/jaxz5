@@ -80,6 +80,7 @@ import org.springframework.data.rest.webmvc.EmbeddedResourcesAssembler;
 import org.springframework.data.rest.webmvc.PersistentEntityResource;
 import org.springframework.data.rest.webmvc.mapping.Associations;
 import org.springframework.data.rest.webmvc.mapping.LinkCollector;
+import org.springframework.data.rest.webmvc.support.SparseFields;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.Links;
@@ -147,6 +148,30 @@ public class PersistentEntityJacksonModule extends SimpleModule {
 	}
 
 	/**
+	 * Thread-scoped holder for the {@link SparseFields} that apply to the resource currently being serialized. Spring
+	 * Data REST WebMVC serialization runs synchronously within a single request thread, so a {@link ThreadLocal} lets the
+	 * per-request field set reach the (cached, per-type) {@link BeanPropertyWriter}s without threading it through Jackson's
+	 * API. The serializer saves and restores the previous value around each raw-entity write so nested entities and
+	 * subsequent requests are never affected.
+	 */
+	private static class SparseFieldsHolder {
+
+		private static final ThreadLocal<SparseFields> CURRENT = ThreadLocal.withInitial(SparseFields::unrestricted);
+
+		static SparseFields get() {
+			return CURRENT.get();
+		}
+
+		static SparseFields set(@Nullable SparseFields fields) {
+
+			SparseFields previous = CURRENT.get();
+			CURRENT.set(fields == null ? SparseFields.unrestricted() : fields);
+
+			return previous;
+		}
+	}
+
+	/**
 	 * Custom {@link JsonSerializer} for {@link PersistentEntityResource}s to turn associations into {@link Link}s.
 	 * Delegates to standard {@link EntityModel} serialization afterwards.
 	 *
@@ -199,7 +224,13 @@ public class PersistentEntityJacksonModule extends SimpleModule {
 				}
 			};
 
-			provider.writeValue(jgen, resourceToRender);
+			SparseFields previous = SparseFieldsHolder.set(resource.getSparseFields());
+
+			try {
+				provider.writeValue(jgen, resourceToRender);
+			} finally {
+				SparseFieldsHolder.set(previous);
+			}
 		}
 
 		private Links getLinks(PersistentEntityResource resource) {
@@ -301,7 +332,13 @@ public class PersistentEntityJacksonModule extends SimpleModule {
 					}).ifPresent(result::add);
 				}
 
-				return result;
+				List<BeanPropertyWriter> filtered = new ArrayList<>(result.size());
+
+				for (BeanPropertyWriter writer : result) {
+					filtered.add(writer.isUnwrapping() ? writer : new SparseFieldsAwarePropertyWriter(writer));
+				}
+
+				return filtered;
 
 			}).orElse(beanProperties);
 		}
@@ -321,6 +358,38 @@ public class PersistentEntityJacksonModule extends SimpleModule {
 			return description.findProperties().stream()//
 					.filter(it -> it.getName().equals(finalName))//
 					.findFirst().map(it -> entity.getPersistentProperty(it.getInternalName()));
+		}
+	}
+
+	/**
+	 * {@link BeanPropertyWriter} that skips a property at serialization time if it is not included by the
+	 * {@link SparseFields} currently in scope. This applies a requested sparse fieldset ({@code ?fields=...}) to the full
+	 * (raw-entity) representation. When the current {@link SparseFields} is unrestricted (the default, and whenever a
+	 * projection is in effect), every property is written unchanged.
+	 *
+	 * @author Spring Data REST
+	 */
+	@SuppressWarnings("serial")
+	private static class SparseFieldsAwarePropertyWriter extends BeanPropertyWriter {
+
+		SparseFieldsAwarePropertyWriter(BeanPropertyWriter base) {
+			super(base);
+		}
+
+		@Override
+		public void serializeAsProperty(Object bean, JsonGenerator gen, SerializationContext ctxt) {
+
+			if (!SparseFieldsHolder.get().includes(getName())) {
+				return;
+			}
+
+			try {
+				super.serializeAsProperty(bean, gen, ctxt);
+			} catch (RuntimeException e) {
+				throw e;
+			} catch (Exception e) {
+				throw new RuntimeException(e);
+			}
 		}
 	}
 

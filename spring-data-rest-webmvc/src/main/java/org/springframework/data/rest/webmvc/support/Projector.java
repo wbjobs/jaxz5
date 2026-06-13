@@ -30,4 +30,15 @@ public interface Projector extends ExcerptProjector {
 	 * @return
 	 */
 	Object project(Object source);
+
+	/**
+	 * Returns the sparse fieldset requested for the rendered representation, i.e. the explicit set of top-level fields to
+	 * be serialized. Defaults to {@link SparseFields#unrestricted()} so that implementations that do not support sparse
+	 * fieldsets render all fields.
+	 *
+	 * @return will never be {@literal null}.
+	 */
+	default SparseFields getRequestedFields() {
+		return SparseFields.unrestricted();
+	}
 }

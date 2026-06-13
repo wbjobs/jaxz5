@@ -99,6 +99,25 @@ class PersistentEntityProjectorUnitTests {
 		assertThat(projector.projectExcerpt(new Object())).isInstanceOf(Excerpt.class);
 	}
 
+	@Test // Sparse fieldsets
+	void defaultsToUnrestrictedRequestedFields() {
+		assertThat(projector.getRequestedFields().isUnrestricted()).isTrue();
+	}
+
+	@Test // Sparse fieldsets
+	void exposesRequestedSparseFields() {
+
+		PersistentEntityProjector projector = new PersistentEntityProjector(configuration, factory, "sample", mappings,
+				SparseFields.of(java.util.Arrays.asList("name", "age")));
+
+		SparseFields fields = projector.getRequestedFields();
+
+		assertThat(fields.isUnrestricted()).isFalse();
+		assertThat(fields.includes("name")).isTrue();
+		assertThat(fields.includes("age")).isTrue();
+		assertThat(fields.includes("email")).isFalse();
+	}
+
 	interface Sample {}
 
 	interface Excerpt {}
